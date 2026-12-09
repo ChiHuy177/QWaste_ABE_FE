@@ -141,7 +141,8 @@ const ShiftSection = React.memo<ShiftSectionProps>(
 
         const onlyShiftValue =
             isSingleDay && sortedShifts.length === 1 ? sortedShifts[0].value : null;
-        const radioValue = shiftId ?? onlyShiftValue ?? ALL_SHIFTS_RADIO_VALUE;
+        const hideAllShifts = onlyShiftValue !== null && shiftId === null;
+        const radioValue = shiftId ?? (hideAllShifts ? null : ALL_SHIFTS_RADIO_VALUE);
 
         return (
             <div>
@@ -186,7 +187,7 @@ const ShiftSection = React.memo<ShiftSectionProps>(
                         style={{ width: '100%' }}
                     >
                         <Space orientation="vertical" size={6} style={{ width: '100%' }}>
-                            {onlyShiftValue === null && (
+                            {!hideAllShifts && (
                                 <Radio value={ALL_SHIFTS_RADIO_VALUE}>{allShiftsLabel}</Radio>
                             )}
                             {isSingleDay && sortedShifts.length === 0 && (
