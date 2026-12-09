@@ -5181,7 +5181,17 @@
             "vsMaxCapacity": "vs max capacity",
             "withinLimit": "Within allowable limit",
             "designBenchmark": "100% design benchmark",
-            "viewErrorAnalytics": "Click to view detailed error analytics"
+            "viewErrorAnalytics": "Click to view detailed error analytics",
+            "targetMet": "Target Met (≥85%)",
+            "improveArea": "Improvement Area (70–84%)",
+            "needImprove": "Needs Improvement (<70%)",
+            "yieldNotApplicableShift": "Not applicable when viewing a shift",
+            "noPlanYet": "No plan yet"
+        },
+        "errors": {
+            "fetchDashboard": "Failed to load production overview data",
+            "fetchMachineDetail": "Failed to load machine detail data",
+            "fetchSpaces": "Failed to load factory list"
         },
         "charts": {
             "oeeByMachine": "Machine Efficiency",

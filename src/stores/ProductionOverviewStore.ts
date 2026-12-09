@@ -16,6 +16,7 @@ import {
 } from '@/components/shared/filters/TimeFilterPopover';
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
 import { AppDispatch, RootState } from './configureStore';
+import { getApiErrorMessage, getErrorStatus } from '@/utils/apiError';
 import dayjs from 'dayjs';
 
 export interface IProductionOverviewStoreState {
@@ -119,9 +120,7 @@ const slice = createSlice({
             state.industryFilters = sorted;
             if (sorted.length > 0 && state.selectedTimePeriod === null) {
                 const todayFilter =
-                    sorted.find(
-                        (f) => f.category === 'PERIOD' && f.periodCode === 'TODAY'
-                    ) ||
+                    sorted.find((f) => f.category === 'PERIOD' && f.periodCode === 'TODAY') ||
                     sorted.find((f) => f.category === 'PERIOD') ||
                     sorted[0];
                 if (todayFilter) {
@@ -264,8 +263,9 @@ export const productionOverviewActions = {
             return { success: true, data };
         } catch (error) {
             console.error('[Production Overview Store] Error fetching spaces:', error);
-            dispatch(slice.actions.setError('Failed to fetch spaces'));
-            return { success: false, error: 'Failed to fetch spaces' };
+            const message = getApiErrorMessage(error, 'productionOverview.errors.fetchSpaces');
+            dispatch(slice.actions.setError(message));
+            return { success: false, error: message };
         } finally {
             dispatch(slice.actions.setIsLoadingSpaces(false));
         }
@@ -369,6 +369,23 @@ export const productionOverviewActions = {
                 const kpis = kpiResult.status === 'fulfilled' ? kpiResult.value : null;
                 const charts = chartsResult.status === 'fulfilled' ? chartsResult.value : null;
 
+                const rejectedResult =
+                    kpiResult.status === 'rejected'
+                        ? kpiResult.reason
+                        : chartsResult.status === 'rejected'
+                          ? chartsResult.reason
+                          : null;
+                if (rejectedResult) {
+                    dispatch(
+                        slice.actions.setError(
+                            getApiErrorMessage(
+                                rejectedResult,
+                                'productionOverview.errors.fetchDashboard'
+                            )
+                        )
+                    );
+                }
+
                 if (kpis && (kpis.efficiency || kpis.downtime || kpis.runtime || kpis.production)) {
                     const totalEff = kpis.efficiency?.totalEfficiencyPercentage ?? null;
                     const effDelta = kpis.efficiency?.efficiencyDeltaPercentage ?? null;
@@ -379,11 +396,11 @@ export const productionOverviewActions = {
                     const runtimeHoursVal = Number((totalRuntimeSec / 3600).toFixed(1));
                     const runtimeMins = Math.round(totalRuntimeSec / 60);
                     const actualQty = kpis.production?.actualQuantity ?? 0;
-                    const plannedQty = kpis.production?.plannedQuantity ?? 0;
+                    const plannedQty = kpis.production?.plannedQuantity ?? null;
                     const prodRatio = kpis.production?.productionRatioPercentage ?? null;
 
                     const oeeVal = totalEff != null ? Number(totalEff.toFixed(1)) : 0;
-                    const yieldVal = prodRatio != null ? Number(prodRatio.toFixed(1)) : 0;
+                    const yieldVal = prodRatio != null ? Number(prodRatio.toFixed(1)) : null;
                     const actualCap =
                         runtimeHoursVal > 0 ? Math.round(actualQty / runtimeHoursVal) : 0;
 
@@ -459,7 +476,11 @@ export const productionOverviewActions = {
                 return { success: true };
             } catch (err) {
                 console.error('[Production Overview Store] Error fetching dashboard data:', err);
-                dispatch(slice.actions.setError('Failed to fetch dashboard data'));
+                dispatch(
+                    slice.actions.setError(
+                        getApiErrorMessage(err, 'productionOverview.errors.fetchDashboard')
+                    )
+                );
                 dispatch(slice.actions.setLiveKpiData(null));
                 dispatch(
                     slice.actions.setLiveChartsData({
@@ -543,6 +564,23 @@ export const productionOverviewActions = {
                     perfPromise,
                     kpiPromise,
                 ]);
+
+                for (const res of [prodRes, perfRes, kpiRes]) {
+                    if (res.status === 'rejected') {
+                        const status = getErrorStatus(res.reason);
+                        if (status === 400) {
+                            dispatch(
+                                slice.actions.setError(
+                                    getApiErrorMessage(
+                                        res.reason,
+                                        'productionOverview.errors.fetchMachineDetail'
+                                    )
+                                )
+                            );
+                            break;
+                        }
+                    }
+                }
 
                 dispatch(
                     slice.actions.setMachineProductionSeries(

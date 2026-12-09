@@ -44,12 +44,12 @@ export interface KpiSummaryData {
         periodLabel?: string;
     };
     yieldRate: {
-        current: number;
+        current: number | null;
         targetText: string;
     };
     actualProduction: {
         current: number;
-        target: number;
+        target: number | null;
         unit: string;
     };
 }

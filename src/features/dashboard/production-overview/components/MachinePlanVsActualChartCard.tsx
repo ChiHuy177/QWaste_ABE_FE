@@ -13,14 +13,18 @@ export interface NormalizedMachineProductionItem {
     machineId?: string;
     machineCode: string;
     machineName: string;
-    planned: number;
+    planned: number | null;
     actual: number;
-    rate: number;
-    diff: number;
+    rate: number | null;
+    diff: number | null;
 }
 
 export type PlanVsActualFilterType =
-    'top10_actual' | 'top10_low_actual' | 'top10_deficit' | 'top10_rate' | 'all';
+    | 'top10_actual'
+    | 'top10_low_actual'
+    | 'top10_deficit'
+    | 'top10_rate'
+    | 'all';
 
 interface MachinePlanVsActualChartCardProps {
     data: (DashboardMachineProductionResponse | MachineOutputData)[];
@@ -40,14 +44,14 @@ export const MachinePlanVsActualChartCard: React.FC<MachinePlanVsActualChartCard
                 let machineId: string | undefined;
                 let machineCode = 'N/A';
                 let machineName = 'N/A';
-                let planned = 0;
+                let planned: number | null = 0;
                 let actual = 0;
 
                 if ('plannedQuantity' in item && 'actualQuantity' in item) {
                     machineId = item.machineId;
                     machineCode = item.machineCode || item.machineName || 'N/A';
                     machineName = item.machineName || item.machineCode || 'N/A';
-                    planned = item.plannedQuantity ?? 0;
+                    planned = item.plannedQuantity ?? null;
                     actual = item.actualQuantity ?? 0;
                 } else {
                     // Mock data fallback
@@ -57,8 +61,19 @@ export const MachinePlanVsActualChartCard: React.FC<MachinePlanVsActualChartCard
                     actual = item.actual ?? 0;
                 }
 
+                if (planned === null) {
+                    return {
+                        machineId,
+                        machineCode,
+                        machineName,
+                        planned,
+                        actual,
+                        rate: null,
+                        diff: null,
+                    };
+                }
+
                 const rate = planned > 0 ? (actual / planned) * 100 : 0;
-                const diff = actual - planned;
 
                 return {
                     machineId,
@@ -67,7 +82,7 @@ export const MachinePlanVsActualChartCard: React.FC<MachinePlanVsActualChartCard
                     planned,
                     actual,
                     rate: Number(rate.toFixed(1)),
-                    diff,
+                    diff: actual - planned,
                 };
             });
         }, [data]);
@@ -84,11 +99,11 @@ export const MachinePlanVsActualChartCard: React.FC<MachinePlanVsActualChartCard
                     return copy.sort((a, b) => a.actual - b.actual).slice(0, 10);
                 case 'top10_deficit':
                     return copy
-                        .filter((i) => i.diff < 0)
-                        .sort((a, b) => a.diff - b.diff)
+                        .filter((i) => i.diff !== null && i.diff < 0)
+                        .sort((a, b) => (a.diff ?? 0) - (b.diff ?? 0))
                         .slice(0, 10);
                 case 'top10_rate':
-                    return copy.sort((a, b) => b.rate - a.rate).slice(0, 10);
+                    return copy.sort((a, b) => (b.rate ?? -1) - (a.rate ?? -1)).slice(0, 10);
                 case 'all':
                 default:
                     return copy;
@@ -142,7 +157,8 @@ export const MachinePlanVsActualChartCard: React.FC<MachinePlanVsActualChartCard
             const { active, payload } = props;
             if (!active || !payload || !payload.length) return null;
             const rawItem = payload[0].payload as NormalizedMachineProductionItem;
-            const isSurplus = rawItem.diff >= 0;
+            const hasPlan = rawItem.planned !== null;
+            const isSurplus = (rawItem.diff ?? 0) >= 0;
 
             return (
                 <div
@@ -191,8 +207,9 @@ export const MachinePlanVsActualChartCard: React.FC<MachinePlanVsActualChartCard
                             {t('productionOverview.charts.planned')}:
                         </span>
                         <span style={{ fontWeight: 600, color: token.colorTextSecondary }}>
-                            {rawItem.planned.toLocaleString()}{' '}
-                            {t('productionOverview.charts.pieces')}
+                            {hasPlan
+                                ? `${(rawItem.planned ?? 0).toLocaleString()} ${t('productionOverview.charts.pieces')}`
+                                : '—'}
                         </span>
                     </div>
 
@@ -215,63 +232,67 @@ export const MachinePlanVsActualChartCard: React.FC<MachinePlanVsActualChartCard
                         </span>
                     </div>
 
-                    <div
-                        style={{
-                            display: 'flex',
-                            justifyContent: 'space-between',
-                            alignItems: 'center',
-                            gap: 12,
-                            fontSize: 11,
-                            paddingTop: 4,
-                            borderTop: `1px dashed ${token.colorBorderSecondary}`,
-                        }}
-                    >
-                        <span style={{ color: token.colorTextDescription }}>
-                            {t('productionOverview.charts.completionRate', 'Tỷ lệ đạt')}:
-                        </span>
-                        <span
-                            style={{
-                                fontWeight: 700,
-                                color:
-                                    rawItem.rate >= 100
-                                        ? token.colorSuccess
-                                        : rawItem.rate >= 70
-                                          ? token.colorWarning
-                                          : token.colorError,
-                            }}
-                        >
-                            {rawItem.rate}%
-                        </span>
-                    </div>
+                    {hasPlan && (
+                        <>
+                            <div
+                                style={{
+                                    display: 'flex',
+                                    justifyContent: 'space-between',
+                                    alignItems: 'center',
+                                    gap: 12,
+                                    fontSize: 11,
+                                    paddingTop: 4,
+                                    borderTop: `1px dashed ${token.colorBorderSecondary}`,
+                                }}
+                            >
+                                <span style={{ color: token.colorTextDescription }}>
+                                    {t('productionOverview.charts.completionRate', 'Tỷ lệ đạt')}:
+                                </span>
+                                <span
+                                    style={{
+                                        fontWeight: 700,
+                                        color:
+                                            (rawItem.rate ?? 0) >= 100
+                                                ? token.colorSuccess
+                                                : (rawItem.rate ?? 0) >= 70
+                                                  ? token.colorWarning
+                                                  : token.colorError,
+                                    }}
+                                >
+                                    {rawItem.rate ?? 0}%
+                                </span>
+                            </div>
 
-                    <div
-                        style={{
-                            display: 'flex',
-                            justifyContent: 'space-between',
-                            alignItems: 'center',
-                            gap: 12,
-                            fontSize: 11,
-                            marginTop: 2,
-                        }}
-                    >
-                        <span style={{ color: token.colorTextDescription }}>
-                            {isSurplus
-                                ? t('productionOverview.charts.surplus', 'Vượt KH')
-                                : t('productionOverview.charts.deficit', 'Chưa đạt')}
-                            :
-                        </span>
-                        <span
-                            style={{
-                                fontWeight: 600,
-                                color: isSurplus ? token.colorSuccess : token.colorError,
-                            }}
-                        >
-                            {isSurplus
-                                ? `+${rawItem.diff.toLocaleString()}`
-                                : rawItem.diff.toLocaleString()}{' '}
-                            {t('productionOverview.charts.pieces')}
-                        </span>
-                    </div>
+                            <div
+                                style={{
+                                    display: 'flex',
+                                    justifyContent: 'space-between',
+                                    alignItems: 'center',
+                                    gap: 12,
+                                    fontSize: 11,
+                                    marginTop: 2,
+                                }}
+                            >
+                                <span style={{ color: token.colorTextDescription }}>
+                                    {isSurplus
+                                        ? t('productionOverview.charts.surplus', 'Vượt KH')
+                                        : t('productionOverview.charts.deficit', 'Chưa đạt')}
+                                    :
+                                </span>
+                                <span
+                                    style={{
+                                        fontWeight: 600,
+                                        color: isSurplus ? token.colorSuccess : token.colorError,
+                                    }}
+                                >
+                                    {isSurplus
+                                        ? `+${(rawItem.diff ?? 0).toLocaleString()}`
+                                        : (rawItem.diff ?? 0).toLocaleString()}{' '}
+                                    {t('productionOverview.charts.pieces')}
+                                </span>
+                            </div>
+                        </>
+                    )}
                 </div>
             );
         };
@@ -279,7 +300,7 @@ export const MachinePlanVsActualChartCard: React.FC<MachinePlanVsActualChartCard
         // Custom Bar Shape for Planned Bar with minimum visible height
         const renderPlannedBar = (barProps: any) => {
             const { x, y, width, height, payload } = barProps;
-            if (!payload) return null;
+            if (!payload || payload.planned === null) return null;
 
             const minH = 6;
             const barH = Math.max(height || 0, minH);
