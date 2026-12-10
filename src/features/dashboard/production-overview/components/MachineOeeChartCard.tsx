@@ -24,6 +24,9 @@ export interface NormalizedMachineEfficiencyItem {
     machineName: string;
     efficiencyPercentage: number | null;
     displayValue: number;
+    plannedRuntimeSeconds?: number;
+    unplannedRuntimeSeconds?: number;
+    plannedWorkingSeconds?: number;
 }
 
 export type OeeFilterType = 'top10_high' | 'top10_low' | 'target_met' | 'needs_improve' | 'all';
@@ -52,6 +55,9 @@ export const MachineOeeChartCard: React.FC<MachineOeeChartCardProps> = React.mem
                         machineName: item.machineName || item.machineCode || 'N/A',
                         efficiencyPercentage: eff,
                         displayValue: eff !== null ? Number(eff.toFixed(1)) : 0,
+                        plannedRuntimeSeconds: item.plannedRuntimeSeconds,
+                        unplannedRuntimeSeconds: item.unplannedRuntimeSeconds,
+                        plannedWorkingSeconds: item.plannedWorkingSeconds,
                     };
                 }
                 // Mock data fallback
@@ -72,9 +78,17 @@ export const MachineOeeChartCard: React.FC<MachineOeeChartCardProps> = React.mem
 
             switch (filterType) {
                 case 'top10_high':
-                    return copy.sort((a, b) => b.displayValue - a.displayValue).slice(0, 10);
+                    return copy
+                        .sort(
+                            (a, b) =>
+                                (b.efficiencyPercentage ?? -1) - (a.efficiencyPercentage ?? -1)
+                        )
+                        .slice(0, 10);
                 case 'top10_low':
-                    return copy.sort((a, b) => a.displayValue - b.displayValue).slice(0, 10);
+                    return copy
+                        .filter((i) => i.efficiencyPercentage !== null)
+                        .sort((a, b) => a.displayValue - b.displayValue)
+                        .slice(0, 10);
                 case 'target_met':
                     return copy
                         .filter(
@@ -174,6 +188,17 @@ export const MachineOeeChartCard: React.FC<MachineOeeChartCardProps> = React.mem
             [chartData, onSelectMachine]
         );
 
+        const formatSeconds = (seconds: number) => {
+            const totalMinutes = Math.max(0, Math.round(seconds / 60));
+            const hours = Math.floor(totalMinutes / 60);
+            const minutes = totalMinutes % 60;
+            const hoursText = `${hours.toLocaleString()} ${t('productionOverview.kpi.hours')}`;
+            const minutesText = `${minutes} ${t('productionOverview.kpi.minutes')}`;
+            if (hours === 0) return minutesText;
+            if (minutes === 0) return hoursText;
+            return `${hoursText} ${minutesText}`;
+        };
+
         // Custom Tooltip
         const renderTooltip = (props: any) => {
             const { active, payload } = props;
@@ -195,6 +220,27 @@ export const MachineOeeChartCard: React.FC<MachineOeeChartCardProps> = React.mem
                               'productionOverview.charts.filterOptions.needsImprove',
                               'Cần cải thiện (<70%)'
                           );
+
+            const timeRows = [
+                {
+                    key: 'plannedRuntime',
+                    label: t('productionOverview.charts.plannedRuntime'),
+                    seconds: rawItem.plannedRuntimeSeconds,
+                },
+                {
+                    key: 'unplannedRuntime',
+                    label: t('productionOverview.charts.unplannedRuntime'),
+                    seconds: rawItem.unplannedRuntimeSeconds,
+                },
+                {
+                    key: 'plannedWorkingTime',
+                    label: t('productionOverview.charts.plannedWorkingTime'),
+                    seconds: rawItem.plannedWorkingSeconds,
+                },
+            ].filter(
+                (row): row is { key: string; label: string; seconds: number } =>
+                    typeof row.seconds === 'number'
+            );
 
             return (
                 <div
@@ -288,6 +334,43 @@ export const MachineOeeChartCard: React.FC<MachineOeeChartCardProps> = React.mem
                             {statusText}
                         </Tag>
                     </div>
+                    {timeRows.length > 0 && (
+                        <div
+                            style={{
+                                marginTop: 6,
+                                paddingTop: 6,
+                                borderTop: `1px dashed ${token.colorBorderSecondary}`,
+                                display: 'flex',
+                                flexDirection: 'column',
+                                gap: 2,
+                            }}
+                        >
+                            {timeRows.map((row) => (
+                                <div
+                                    key={row.key}
+                                    style={{
+                                        display: 'flex',
+                                        justifyContent: 'space-between',
+                                        gap: 12,
+                                        fontSize: 11,
+                                    }}
+                                >
+                                    <span style={{ color: token.colorTextDescription }}>
+                                        {row.label}:
+                                    </span>
+                                    <span
+                                        style={{
+                                            color: token.colorText,
+                                            fontWeight: 600,
+                                            fontVariantNumeric: 'tabular-nums',
+                                        }}
+                                    >
+                                        {formatSeconds(row.seconds)}
+                                    </span>
+                                </div>
+                            ))}
+                        </div>
+                    )}
                     {onSelectMachine && (
                         <div
                             onClick={(e) => {
@@ -356,19 +439,32 @@ export const MachineOeeChartCard: React.FC<MachineOeeChartCardProps> = React.mem
                         }}
                     />
                     {/* 2. The visible colored bar */}
-                    <rect
-                        x={x}
-                        y={barY}
-                        width={width}
-                        height={barH}
-                        rx={4}
-                        ry={4}
-                        fill={barColor}
-                        style={{
-                            cursor: onSelectMachine ? 'pointer' : 'default',
-                            pointerEvents: 'all',
-                        }}
-                    />
+                    {eff === null ? (
+                        <text
+                            x={(x ?? 0) + (width ?? 0) / 2}
+                            y={(y ?? 0) + (height ?? 0) - 6}
+                            textAnchor="middle"
+                            fontSize={11}
+                            fontWeight={600}
+                            fill={token.colorTextTertiary}
+                        >
+                            {t('productionOverview.charts.notAvailable')}
+                        </text>
+                    ) : (
+                        <rect
+                            x={x}
+                            y={barY}
+                            width={width}
+                            height={barH}
+                            rx={4}
+                            ry={4}
+                            fill={barColor}
+                            style={{
+                                cursor: onSelectMachine ? 'pointer' : 'default',
+                                pointerEvents: 'all',
+                            }}
+                        />
+                    )}
                 </g>
             );
         };

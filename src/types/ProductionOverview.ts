@@ -44,14 +44,25 @@ export interface KpiSummaryData {
         periodLabel?: string;
     };
     yieldRate: {
-        current: number;
+        current: number | null;
         targetText: string;
     };
     actualProduction: {
         current: number;
-        target: number;
+        target: number | null;
         unit: string;
     };
+    downtimeSplit?: KpiTimeSplit;
+    runtimeSplit?: KpiTimeSplit;
+    productionSplit?: {
+        inShift: number;
+        outsideShift: number;
+    };
+}
+
+export interface KpiTimeSplit {
+    inShiftMinutes: number;
+    unplannedMinutes: number;
 }
 
 export interface MachineOeeData {

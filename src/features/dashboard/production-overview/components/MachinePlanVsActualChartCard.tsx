@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import { Card, Typography, theme, Empty, Select, Tag } from 'antd';
+import { WarningOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { DashboardMachineProductionResponse } from '@/types/Dashboard';
@@ -13,14 +14,21 @@ export interface NormalizedMachineProductionItem {
     machineId?: string;
     machineCode: string;
     machineName: string;
-    planned: number;
+    planned: number | null;
     actual: number;
-    rate: number;
-    diff: number;
+    rate: number | null;
+    diff: number | null;
+    inShift?: number;
+    outsideShift?: number;
+    planWithoutPlannedTime: boolean;
 }
 
 export type PlanVsActualFilterType =
-    'top10_actual' | 'top10_low_actual' | 'top10_deficit' | 'top10_rate' | 'all';
+    | 'top10_actual'
+    | 'top10_low_actual'
+    | 'top10_deficit'
+    | 'top10_rate'
+    | 'all';
 
 interface MachinePlanVsActualChartCardProps {
     data: (DashboardMachineProductionResponse | MachineOutputData)[];
@@ -40,15 +48,23 @@ export const MachinePlanVsActualChartCard: React.FC<MachinePlanVsActualChartCard
                 let machineId: string | undefined;
                 let machineCode = 'N/A';
                 let machineName = 'N/A';
-                let planned = 0;
+                let planned: number | null = 0;
                 let actual = 0;
+                let inShift: number | undefined;
+                let outsideShift: number | undefined;
+                let planWithoutPlannedTime = false;
+                let ratio: number | null | undefined;
 
                 if ('plannedQuantity' in item && 'actualQuantity' in item) {
                     machineId = item.machineId;
                     machineCode = item.machineCode || item.machineName || 'N/A';
                     machineName = item.machineName || item.machineCode || 'N/A';
-                    planned = item.plannedQuantity ?? 0;
+                    planned = item.plannedQuantity ?? null;
                     actual = item.actualQuantity ?? 0;
+                    inShift = item.inShiftActualQuantity;
+                    outsideShift = item.outsideShiftActualQuantity;
+                    planWithoutPlannedTime = item.planWithoutPlannedTime ?? false;
+                    ratio = item.productionRatioPercentage;
                 } else {
                     // Mock data fallback
                     machineCode = item.machineCode;
@@ -57,8 +73,22 @@ export const MachinePlanVsActualChartCard: React.FC<MachinePlanVsActualChartCard
                     actual = item.actual ?? 0;
                 }
 
-                const rate = planned > 0 ? (actual / planned) * 100 : 0;
-                const diff = actual - planned;
+                if (planned === null) {
+                    return {
+                        machineId,
+                        machineCode,
+                        machineName,
+                        planned,
+                        actual,
+                        rate: null,
+                        diff: null,
+                        inShift,
+                        outsideShift,
+                        planWithoutPlannedTime,
+                    };
+                }
+
+                const rate = ratio != null ? ratio : planned > 0 ? (actual / planned) * 100 : 0;
 
                 return {
                     machineId,
@@ -67,7 +97,10 @@ export const MachinePlanVsActualChartCard: React.FC<MachinePlanVsActualChartCard
                     planned,
                     actual,
                     rate: Number(rate.toFixed(1)),
-                    diff,
+                    diff: actual - planned,
+                    inShift,
+                    outsideShift,
+                    planWithoutPlannedTime,
                 };
             });
         }, [data]);
@@ -84,11 +117,11 @@ export const MachinePlanVsActualChartCard: React.FC<MachinePlanVsActualChartCard
                     return copy.sort((a, b) => a.actual - b.actual).slice(0, 10);
                 case 'top10_deficit':
                     return copy
-                        .filter((i) => i.diff < 0)
-                        .sort((a, b) => a.diff - b.diff)
+                        .filter((i) => i.diff !== null && i.diff < 0)
+                        .sort((a, b) => (a.diff ?? 0) - (b.diff ?? 0))
                         .slice(0, 10);
                 case 'top10_rate':
-                    return copy.sort((a, b) => b.rate - a.rate).slice(0, 10);
+                    return copy.sort((a, b) => (b.rate ?? -1) - (a.rate ?? -1)).slice(0, 10);
                 case 'all':
                 default:
                     return copy;
@@ -142,7 +175,8 @@ export const MachinePlanVsActualChartCard: React.FC<MachinePlanVsActualChartCard
             const { active, payload } = props;
             if (!active || !payload || !payload.length) return null;
             const rawItem = payload[0].payload as NormalizedMachineProductionItem;
-            const isSurplus = rawItem.diff >= 0;
+            const hasPlan = rawItem.planned !== null;
+            const isSurplus = (rawItem.diff ?? 0) >= 0;
 
             return (
                 <div
@@ -191,8 +225,9 @@ export const MachinePlanVsActualChartCard: React.FC<MachinePlanVsActualChartCard
                             {t('productionOverview.charts.planned')}:
                         </span>
                         <span style={{ fontWeight: 600, color: token.colorTextSecondary }}>
-                            {rawItem.planned.toLocaleString()}{' '}
-                            {t('productionOverview.charts.pieces')}
+                            {hasPlan
+                                ? `${(rawItem.planned ?? 0).toLocaleString()} ${t('productionOverview.charts.pieces')}`
+                                : '—'}
                         </span>
                     </div>
 
@@ -215,63 +250,144 @@ export const MachinePlanVsActualChartCard: React.FC<MachinePlanVsActualChartCard
                         </span>
                     </div>
 
-                    <div
-                        style={{
-                            display: 'flex',
-                            justifyContent: 'space-between',
-                            alignItems: 'center',
-                            gap: 12,
-                            fontSize: 11,
-                            paddingTop: 4,
-                            borderTop: `1px dashed ${token.colorBorderSecondary}`,
-                        }}
-                    >
-                        <span style={{ color: token.colorTextDescription }}>
-                            {t('productionOverview.charts.completionRate', 'Tỷ lệ đạt')}:
-                        </span>
-                        <span
-                            style={{
-                                fontWeight: 700,
-                                color:
-                                    rawItem.rate >= 100
-                                        ? token.colorSuccess
-                                        : rawItem.rate >= 70
-                                          ? token.colorWarning
-                                          : token.colorError,
-                            }}
-                        >
-                            {rawItem.rate}%
-                        </span>
-                    </div>
+                    {rawItem.inShift !== undefined && rawItem.outsideShift !== undefined && (
+                        <div style={{ marginBottom: 4 }}>
+                            {[
+                                {
+                                    key: 'inShift',
+                                    label: t('productionOverview.kpi.inShift'),
+                                    value: rawItem.inShift,
+                                },
+                                {
+                                    key: 'outsideShift',
+                                    label: t('productionOverview.kpi.outsideShift'),
+                                    value: rawItem.outsideShift,
+                                },
+                            ].map((row) => (
+                                <div
+                                    key={row.key}
+                                    style={{
+                                        display: 'flex',
+                                        justifyContent: 'space-between',
+                                        gap: 12,
+                                        fontSize: 11,
+                                        paddingLeft: 8,
+                                    }}
+                                >
+                                    <span style={{ color: token.colorTextDescription }}>
+                                        {row.label}:
+                                    </span>
+                                    <span
+                                        style={{
+                                            color: token.colorTextSecondary,
+                                            fontVariantNumeric: 'tabular-nums',
+                                        }}
+                                    >
+                                        {row.value.toLocaleString()}{' '}
+                                        {t('productionOverview.charts.pieces')}
+                                    </span>
+                                </div>
+                            ))}
+                        </div>
+                    )}
 
-                    <div
-                        style={{
-                            display: 'flex',
-                            justifyContent: 'space-between',
-                            alignItems: 'center',
-                            gap: 12,
-                            fontSize: 11,
-                            marginTop: 2,
-                        }}
-                    >
-                        <span style={{ color: token.colorTextDescription }}>
-                            {isSurplus
-                                ? t('productionOverview.charts.surplus', 'Vượt KH')
-                                : t('productionOverview.charts.deficit', 'Chưa đạt')}
-                            :
-                        </span>
-                        <span
+                    {hasPlan && (
+                        <>
+                            <div
+                                style={{
+                                    display: 'flex',
+                                    justifyContent: 'space-between',
+                                    alignItems: 'center',
+                                    gap: 12,
+                                    fontSize: 11,
+                                    paddingTop: 4,
+                                    borderTop: `1px dashed ${token.colorBorderSecondary}`,
+                                }}
+                            >
+                                <span style={{ color: token.colorTextDescription }}>
+                                    {t('productionOverview.charts.completionRate', 'Tỷ lệ đạt')}:
+                                </span>
+                                <span
+                                    style={{
+                                        fontWeight: 700,
+                                        color:
+                                            (rawItem.rate ?? 0) >= 100
+                                                ? token.colorSuccess
+                                                : (rawItem.rate ?? 0) >= 70
+                                                  ? token.colorWarning
+                                                  : token.colorError,
+                                    }}
+                                >
+                                    {rawItem.rate ?? 0}%
+                                </span>
+                            </div>
+
+                            <div
+                                style={{
+                                    display: 'flex',
+                                    justifyContent: 'space-between',
+                                    alignItems: 'center',
+                                    gap: 12,
+                                    fontSize: 11,
+                                    marginTop: 2,
+                                }}
+                            >
+                                <span style={{ color: token.colorTextDescription }}>
+                                    {isSurplus
+                                        ? t('productionOverview.charts.surplus', 'Vượt KH')
+                                        : t('productionOverview.charts.deficit', 'Chưa đạt')}
+                                    :
+                                </span>
+                                <span
+                                    style={{
+                                        fontWeight: 600,
+                                        color: isSurplus ? token.colorSuccess : token.colorError,
+                                    }}
+                                >
+                                    {isSurplus
+                                        ? `+${(rawItem.diff ?? 0).toLocaleString()}`
+                                        : (rawItem.diff ?? 0).toLocaleString()}{' '}
+                                    {t('productionOverview.charts.pieces')}
+                                </span>
+                            </div>
+                        </>
+                    )}
+
+                    {rawItem.planWithoutPlannedTime && (
+                        <div
                             style={{
-                                fontWeight: 600,
-                                color: isSurplus ? token.colorSuccess : token.colorError,
+                                marginTop: 6,
+                                padding: '6px 8px',
+                                maxWidth: 260,
+                                borderRadius: token.borderRadiusSM,
+                                backgroundColor: token.colorWarningBg,
+                                border: `1px solid ${token.colorWarningBorder}`,
+                                fontSize: 11,
                             }}
                         >
-                            {isSurplus
-                                ? `+${rawItem.diff.toLocaleString()}`
-                                : rawItem.diff.toLocaleString()}{' '}
-                            {t('productionOverview.charts.pieces')}
-                        </span>
-                    </div>
+                            <div
+                                style={{
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: 6,
+                                    fontWeight: 600,
+                                    color: token.colorWarningText,
+                                }}
+                            >
+                                <WarningOutlined />
+                                {t('productionOverview.charts.planWithoutPlannedTime')}
+                            </div>
+                            <div
+                                style={{
+                                    marginTop: 2,
+                                    color: token.colorTextSecondary,
+                                    whiteSpace: 'normal',
+                                }}
+                            >
+                                {t('productionOverview.charts.planWithoutPlannedTimeDesc')}
+                            </div>
+                        </div>
+                    )}
                 </div>
             );
         };
@@ -279,7 +395,7 @@ export const MachinePlanVsActualChartCard: React.FC<MachinePlanVsActualChartCard
         // Custom Bar Shape for Planned Bar with minimum visible height
         const renderPlannedBar = (barProps: any) => {
             const { x, y, width, height, payload } = barProps;
-            if (!payload) return null;
+            if (!payload || payload.planned === null) return null;
 
             const minH = 6;
             const barH = Math.max(height || 0, minH);
@@ -307,7 +423,7 @@ export const MachinePlanVsActualChartCard: React.FC<MachinePlanVsActualChartCard
             const barH = Math.max(height || 0, minH);
             const barY = (y || 0) + (height || 0) - barH;
 
-            return (
+            const bar = (
                 <rect
                     x={x}
                     y={barY}
@@ -317,6 +433,28 @@ export const MachinePlanVsActualChartCard: React.FC<MachinePlanVsActualChartCard
                     ry={3}
                     fill={token.colorSuccess}
                 />
+            );
+
+            if (!payload.planWithoutPlannedTime) return bar;
+
+            const cx = (x || 0) + (width || 0) / 2;
+            const cy = barY - 12;
+
+            return (
+                <g>
+                    {bar}
+                    <circle cx={cx} cy={cy} r={8} fill={token.colorWarning} />
+                    <text
+                        x={cx}
+                        y={cy + 4}
+                        textAnchor="middle"
+                        fontSize={11}
+                        fontWeight={700}
+                        fill={token.colorWhite}
+                    >
+                        !
+                    </text>
+                </g>
             );
         };
 

@@ -25,8 +25,16 @@ import {
 } from '@/types/Dashboard';
 import { NetworkService } from './NetworkService';
 import { ENDPOINTS } from './endpoints';
+import { getErrorStatus } from '@/utils/apiError';
 
 export class DashboardService {
+    private static rethrowValidationError(results: PromiseSettledResult<unknown>[]): void {
+        for (const res of results) {
+            if (res.status === 'rejected' && getErrorStatus(res.reason) === 400) {
+                throw res.reason;
+            }
+        }
+    }
     /**
      * Widget 1: Efficiency by Filter
      */
@@ -165,17 +173,20 @@ export class DashboardService {
     /**
      * Widget 3 & 4: Production Summary by Filter
      */
-    static async getProductionByFilter(params: {
-        spaceId: number;
-        filterId: number;
-    }): Promise<DashboardProductionResponse> {
+    static async getProductionByFilter(
+        params: DashboardFilterQueryParams
+    ): Promise<DashboardProductionResponse> {
+        const queryParams: Record<string, any> = {
+            spaceId: params.spaceId,
+            filterId: params.filterId,
+        };
+        if (params.shiftFilterId != null) {
+            queryParams.shiftFilterId = params.shiftFilterId;
+        }
         const response = await NetworkService.requestJson<DashboardProductionResponse>({
             method: 'GET',
             url: ENDPOINTS.DASHBOARD.PRODUCTION_BY_FILTER,
-            data: {
-                spaceId: params.spaceId,
-                filterId: params.filterId,
-            },
+            data: queryParams,
         });
         return response.result as DashboardProductionResponse;
     }
@@ -183,19 +194,21 @@ export class DashboardService {
     /**
      * Widget 3 & 4: Production Summary by Date Range
      */
-    static async getProductionByDateRange(params: {
-        spaceId: number;
-        startDate: string;
-        endDate: string;
-    }): Promise<DashboardProductionResponse> {
+    static async getProductionByDateRange(
+        params: DashboardDateRangeQueryParams
+    ): Promise<DashboardProductionResponse> {
+        const queryParams: Record<string, any> = {
+            spaceId: params.spaceId,
+            startDate: params.startDate,
+            endDate: params.endDate,
+        };
+        if (params.filterId != null) {
+            queryParams.filterId = params.filterId;
+        }
         const response = await NetworkService.requestJson<DashboardProductionResponse>({
             method: 'GET',
             url: ENDPOINTS.DASHBOARD.PRODUCTION_BY_DATE_RANGE,
-            data: {
-                spaceId: params.spaceId,
-                startDate: params.startDate,
-                endDate: params.endDate,
-            },
+            data: queryParams,
         });
         return response.result as DashboardProductionResponse;
     }
@@ -248,17 +261,20 @@ export class DashboardService {
     /**
      * Chart 2: Planned vs Actual Production by Machine (by Filter)
      */
-    static async getMachineProductionByFilter(params: {
-        spaceId: number;
-        filterId: number;
-    }): Promise<DashboardMachineProductionResponse[]> {
+    static async getMachineProductionByFilter(
+        params: DashboardFilterQueryParams
+    ): Promise<DashboardMachineProductionResponse[]> {
+        const queryParams: Record<string, any> = {
+            spaceId: params.spaceId,
+            filterId: params.filterId,
+        };
+        if (params.shiftFilterId != null) {
+            queryParams.shiftFilterId = params.shiftFilterId;
+        }
         const response = await NetworkService.requestJson<DashboardMachineProductionResponse[]>({
             method: 'GET',
             url: ENDPOINTS.DASHBOARD.PRODUCTION_BY_MACHINE_BY_FILTER,
-            data: {
-                spaceId: params.spaceId,
-                filterId: params.filterId,
-            },
+            data: queryParams,
         });
         return (response.result as DashboardMachineProductionResponse[]) || [];
     }
@@ -266,19 +282,21 @@ export class DashboardService {
     /**
      * Chart 2: Planned vs Actual Production by Machine (by Date Range)
      */
-    static async getMachineProductionByDateRange(params: {
-        spaceId: number;
-        startDate: string;
-        endDate: string;
-    }): Promise<DashboardMachineProductionResponse[]> {
+    static async getMachineProductionByDateRange(
+        params: DashboardDateRangeQueryParams
+    ): Promise<DashboardMachineProductionResponse[]> {
+        const queryParams: Record<string, any> = {
+            spaceId: params.spaceId,
+            startDate: params.startDate,
+            endDate: params.endDate,
+        };
+        if (params.filterId != null) {
+            queryParams.filterId = params.filterId;
+        }
         const response = await NetworkService.requestJson<DashboardMachineProductionResponse[]>({
             method: 'GET',
             url: ENDPOINTS.DASHBOARD.PRODUCTION_BY_MACHINE_BY_DATE_RANGE,
-            data: {
-                spaceId: params.spaceId,
-                startDate: params.startDate,
-                endDate: params.endDate,
-            },
+            data: queryParams,
         });
         return (response.result as DashboardMachineProductionResponse[]) || [];
     }
@@ -344,7 +362,7 @@ export class DashboardService {
         let efficiencyPromise: Promise<DashboardEfficiencyResponse>;
         let downtimePromise: Promise<DashboardDowntimeResponse>;
         let runtimePromise: Promise<DashboardRuntimeResponse>;
-        let productionPromise: Promise<DashboardProductionResponse> | null = null;
+        let productionPromise: Promise<DashboardProductionResponse>;
 
         if (mode === 'CUSTOM_RANGE' && startDate && endDate) {
             efficiencyPromise = this.getEfficiencyByDateRange({
@@ -369,6 +387,7 @@ export class DashboardService {
                 spaceId,
                 startDate,
                 endDate,
+                filterId: isShiftFilter ? filterId : undefined,
             });
         } else if (filterId) {
             efficiencyPromise = this.getEfficiencyByFilter({
@@ -386,29 +405,29 @@ export class DashboardService {
                 filterId,
                 shiftFilterId,
             });
-            // Production endpoint does NOT support SHIFT filters (returns 400 error 912)
-            if (!isShiftFilter && !shiftFilterId) {
-                productionPromise = this.getProductionByFilter({
-                    spaceId,
-                    filterId,
-                });
-            }
+            productionPromise = this.getProductionByFilter({
+                spaceId,
+                filterId,
+                shiftFilterId,
+            });
         } else {
             return { efficiency: null, downtime: null, runtime: null, production: null };
         }
 
-        const [effRes, downRes, runRes, prodRes] = await Promise.allSettled([
+        const results = await Promise.allSettled([
             efficiencyPromise,
             downtimePromise,
             runtimePromise,
-            productionPromise ?? Promise.resolve(null as any),
+            productionPromise,
         ]);
+        this.rethrowValidationError(results);
+        const [effRes, downRes, runRes, prodRes] = results;
 
         return {
             efficiency: effRes.status === 'fulfilled' ? effRes.value : null,
             downtime: downRes.status === 'fulfilled' ? downRes.value : null,
             runtime: runRes.status === 'fulfilled' ? runRes.value : null,
-            production: prodRes.status === 'fulfilled' && productionPromise ? prodRes.value : null,
+            production: prodRes.status === 'fulfilled' ? prodRes.value : null,
         };
     }
 
@@ -432,7 +451,7 @@ export class DashboardService {
             params;
 
         let machineEffPromise: Promise<DashboardMachineEfficiencyResponse[]>;
-        let machineProdPromise: Promise<DashboardMachineProductionResponse[]> | null = null;
+        let machineProdPromise: Promise<DashboardMachineProductionResponse[]>;
         let itemProdPromise: Promise<DashboardItemProductionResponse[]> | null = null;
 
         if (mode === 'CUSTOM_RANGE' && startDate && endDate) {
@@ -446,24 +465,27 @@ export class DashboardService {
                 spaceId,
                 startDate,
                 endDate,
+                filterId: isShiftFilter ? filterId : undefined,
             });
-            itemProdPromise = this.getItemProductionByDateRange({
-                spaceId,
-                startDate,
-                endDate,
-            });
+            if (!isShiftFilter && !shiftFilterId) {
+                itemProdPromise = this.getItemProductionByDateRange({
+                    spaceId,
+                    startDate,
+                    endDate,
+                });
+            }
         } else if (filterId) {
             machineEffPromise = this.getMachineEfficiencyByFilter({
                 spaceId,
                 filterId,
                 shiftFilterId,
             });
-            // Chart 2 & 3 only support PERIOD filters (not SHIFT filters)
+            machineProdPromise = this.getMachineProductionByFilter({
+                spaceId,
+                filterId,
+                shiftFilterId,
+            });
             if (!isShiftFilter && !shiftFilterId) {
-                machineProdPromise = this.getMachineProductionByFilter({
-                    spaceId,
-                    filterId,
-                });
                 itemProdPromise = this.getItemProductionByFilter({
                     spaceId,
                     filterId,
@@ -473,18 +495,17 @@ export class DashboardService {
             return { machineEfficiency: null, machineProduction: null, itemProduction: null };
         }
 
-        const [machineEffRes, machineProdRes, itemProdRes] = await Promise.allSettled([
+        const results = await Promise.allSettled([
             machineEffPromise,
-            machineProdPromise ?? Promise.resolve([]),
+            machineProdPromise,
             itemProdPromise ?? Promise.resolve([]),
         ]);
+        this.rethrowValidationError(results);
+        const [machineEffRes, machineProdRes, itemProdRes] = results;
 
         return {
             machineEfficiency: machineEffRes.status === 'fulfilled' ? machineEffRes.value : null,
-            machineProduction:
-                machineProdRes.status === 'fulfilled' && machineProdPromise
-                    ? machineProdRes.value
-                    : null,
+            machineProduction: machineProdRes.status === 'fulfilled' ? machineProdRes.value : null,
             itemProduction:
                 itemProdRes.status === 'fulfilled' && itemProdPromise ? itemProdRes.value : null,
         };
@@ -722,39 +743,44 @@ export class DashboardService {
     }
 
     /**
-     * Single Machine Widget 4+5: Production by Filter (Rejects shift filters)
+     * Single Machine Widget 4+5: Production by Filter
      */
-    static async getSingleMachineProductionByFilter(params: {
-        machineId: string;
-        filterId: number;
-    }): Promise<DashboardMachineProductionSummaryResponse> {
+    static async getSingleMachineProductionByFilter(
+        params: SingleMachineKpiFilterQueryParams
+    ): Promise<DashboardMachineProductionSummaryResponse> {
+        const queryParams: Record<string, any> = {
+            filterId: params.filterId,
+        };
+        if (params.shiftFilterId != null) {
+            queryParams.shiftFilterId = params.shiftFilterId;
+        }
         const response =
             await NetworkService.requestJson<DashboardMachineProductionSummaryResponse>({
                 method: 'GET',
                 url: ENDPOINTS.DASHBOARD.PRODUCTION_FOR_MACHINE_BY_FILTER(params.machineId),
-                data: {
-                    filterId: params.filterId,
-                },
+                data: queryParams,
             });
         return response.result as DashboardMachineProductionSummaryResponse;
     }
 
     /**
-     * Single Machine Widget 4+5: Production by Date Range (Does not accept filterId)
+     * Single Machine Widget 4+5: Production by Date Range
      */
-    static async getSingleMachineProductionByDateRange(params: {
-        machineId: string;
-        startDate: string;
-        endDate: string;
-    }): Promise<DashboardMachineProductionSummaryResponse> {
+    static async getSingleMachineProductionByDateRange(
+        params: SingleMachineKpiDateRangeQueryParams
+    ): Promise<DashboardMachineProductionSummaryResponse> {
+        const queryParams: Record<string, any> = {
+            startDate: params.startDate,
+            endDate: params.endDate,
+        };
+        if (params.filterId != null) {
+            queryParams.filterId = params.filterId;
+        }
         const response =
             await NetworkService.requestJson<DashboardMachineProductionSummaryResponse>({
                 method: 'GET',
                 url: ENDPOINTS.DASHBOARD.PRODUCTION_FOR_MACHINE_BY_DATE_RANGE(params.machineId),
-                data: {
-                    startDate: params.startDate,
-                    endDate: params.endDate,
-                },
+                data: queryParams,
             });
         return response.result as DashboardMachineProductionSummaryResponse;
     }
@@ -852,11 +878,11 @@ export class DashboardService {
                 endDate,
                 filterId: shiftFilter,
             });
-            // Production byDateRange does NOT accept any filterId
             productionPromise = this.getSingleMachineProductionByDateRange({
                 machineId,
                 startDate,
                 endDate,
+                filterId: shiftFilter,
             });
         } else if (filterId) {
             efficiencyPromise = this.getSingleMachineEfficiencyByFilter({
@@ -879,13 +905,11 @@ export class DashboardService {
                 filterId,
                 shiftFilterId,
             });
-            // Production byFilter does NOT accept shift filters (returns error 912)
-            if (!isShiftFilter && !shiftFilterId) {
-                productionPromise = this.getSingleMachineProductionByFilter({
-                    machineId,
-                    filterId,
-                });
-            }
+            productionPromise = this.getSingleMachineProductionByFilter({
+                machineId,
+                filterId,
+                shiftFilterId,
+            });
         } else {
             return {
                 efficiency: null,
@@ -896,13 +920,15 @@ export class DashboardService {
             };
         }
 
-        const [effRes, capRes, downRes, runRes, prodRes] = await Promise.allSettled([
+        const results = await Promise.allSettled([
             efficiencyPromise,
             capacityPromise,
             downtimePromise,
             runtimePromise,
             productionPromise ?? Promise.resolve(null as any),
         ]);
+        this.rethrowValidationError(results);
+        const [effRes, capRes, downRes, runRes, prodRes] = results;
 
         return {
             efficiency: effRes.status === 'fulfilled' ? effRes.value : null,
