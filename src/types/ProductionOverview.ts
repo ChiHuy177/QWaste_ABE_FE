@@ -52,6 +52,17 @@ export interface KpiSummaryData {
         target: number | null;
         unit: string;
     };
+    downtimeSplit?: KpiTimeSplit;
+    runtimeSplit?: KpiTimeSplit;
+    productionSplit?: {
+        inShift: number;
+        outsideShift: number;
+    };
+}
+
+export interface KpiTimeSplit {
+    inShiftMinutes: number;
+    unplannedMinutes: number;
 }
 
 export interface MachineOeeData {

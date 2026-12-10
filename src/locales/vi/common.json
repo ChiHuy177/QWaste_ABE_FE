@@ -5230,7 +5230,12 @@
             "improveArea": "Vùng cải thiện (70–84%)",
             "needImprove": "Cần cải thiện (<70%)",
             "yieldNotApplicableShift": "Không áp dụng khi xem theo ca",
-            "noPlanYet": "Chưa có kế hoạch"
+            "noPlanYet": "Chưa có kế hoạch",
+            "inShift": "Trong ca",
+            "unplanned": "Phát sinh",
+            "outsideShift": "Ngoài ca",
+            "inShiftHint": "Trong khung ca, kể cả giờ nghỉ",
+            "unplannedHint": "Ngoài mọi khung ca, cộng ngày nghỉ"
         },
         "errors": {
             "fetchDashboard": "Không thể tải dữ liệu tổng quan sản xuất",
@@ -5271,7 +5276,12 @@
                 "top10LowOutput": "Top 10 sản lượng thấp",
                 "top10Deficit": "Top 10 chưa đạt KH",
                 "top10Rate": "Top 10 % hoàn thành KH"
-            }
+            },
+            "plannedRuntime": "Giờ chạy trong ca",
+            "unplannedRuntime": "Giờ chạy phát sinh",
+            "plannedWorkingTime": "Thời gian làm việc kế hoạch",
+            "planWithoutPlannedTime": "Kế hoạch rơi vào ngày nghỉ",
+            "planWithoutPlannedTimeDesc": "Máy có kế hoạch vào ngày không có thời gian làm việc kế hoạch (ngày nghỉ hoặc chỉ có ca OT). Sản lượng và kế hoạch ngày đó vẫn tính vào tỷ lệ."
         },
         "machineDetail": {
             "backToOverview": "Tổng quan",

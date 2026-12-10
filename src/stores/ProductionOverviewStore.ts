@@ -446,6 +446,32 @@ export const productionOverviewActions = {
                             target: plannedQty,
                             unit: 'sp',
                         },
+                        downtimeSplit: kpis.downtime
+                            ? {
+                                  inShiftMinutes: Math.round(
+                                      kpis.downtime.plannedDowntimeSeconds / 60
+                                  ),
+                                  unplannedMinutes: Math.round(
+                                      kpis.downtime.unplannedDowntimeSeconds / 60
+                                  ),
+                              }
+                            : undefined,
+                        runtimeSplit: kpis.runtime
+                            ? {
+                                  inShiftMinutes: Math.round(
+                                      kpis.runtime.plannedRuntimeSeconds / 60
+                                  ),
+                                  unplannedMinutes: Math.round(
+                                      kpis.runtime.unplannedRuntimeSeconds / 60
+                                  ),
+                              }
+                            : undefined,
+                        productionSplit: kpis.production
+                            ? {
+                                  inShift: kpis.production.inShiftActualQuantity,
+                                  outsideShift: kpis.production.outsideShiftActualQuantity,
+                              }
+                            : undefined,
                     };
                     dispatch(slice.actions.setLiveKpiData(kpiData));
                 } else {

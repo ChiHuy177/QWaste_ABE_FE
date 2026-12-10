@@ -11,8 +11,15 @@ import {
     InboxOutlined,
     RiseOutlined,
 } from '@ant-design/icons';
-import { KpiSummaryData } from '@/types/ProductionOverview';
-import { KpiHeroCard, KpiStatusLevel, KpiTile, KpiTone, KpiValuePart } from './KpiTile';
+import { KpiSummaryData, KpiTimeSplit } from '@/types/ProductionOverview';
+import {
+    KpiHeroCard,
+    KpiSplitItem,
+    KpiStatusLevel,
+    KpiTile,
+    KpiTone,
+    KpiValuePart,
+} from './KpiTile';
 
 interface KpiCardsSectionProps {
     data: KpiSummaryData;
@@ -85,6 +92,45 @@ export const KpiCardsSection: React.FC<KpiCardsSectionProps> = React.memo(
                 { value: `${minutes}`, unit: minutesUnit },
             ];
         };
+
+        const formatDuration = (totalMinutes: number) =>
+            durationParts(totalMinutes)
+                .map((part) => `${part.value} ${part.unit}`)
+                .join(' ');
+
+        const inShiftLabel = t('productionOverview.kpi.inShift');
+        const inShiftHint = t('productionOverview.kpi.inShiftHint');
+
+        const timeSplit = (split?: KpiTimeSplit): KpiSplitItem[] | undefined =>
+            split && [
+                {
+                    key: 'inShift',
+                    label: inShiftLabel,
+                    value: formatDuration(split.inShiftMinutes),
+                    hint: inShiftHint,
+                },
+                {
+                    key: 'unplanned',
+                    label: t('productionOverview.kpi.unplanned'),
+                    value: formatDuration(split.unplannedMinutes),
+                    hint: t('productionOverview.kpi.unplannedHint'),
+                },
+            ];
+
+        const productionSplit: KpiSplitItem[] | undefined = data.productionSplit && [
+            {
+                key: 'inShift',
+                label: inShiftLabel,
+                value: data.productionSplit.inShift.toLocaleString(),
+                hint: inShiftHint,
+            },
+            {
+                key: 'outsideShift',
+                label: t('productionOverview.kpi.outsideShift'),
+                value: data.productionSplit.outsideShift.toLocaleString(),
+                hint: t('productionOverview.kpi.unplannedHint'),
+            },
+        ];
 
         const totalCapacitySeconds =
             data.maxCapacitySeconds ?? data.maxCapacity?.seconds ?? data.maxCapacity?.current ?? 0;
@@ -208,6 +254,7 @@ export const KpiCardsSection: React.FC<KpiCardsSectionProps> = React.memo(
                     title={t('productionOverview.kpi.downtimeDuration')}
                     icon={<ClockCircleOutlined />}
                     parts={durationParts(totalDowntimeMinutes)}
+                    split={timeSplit(data.downtimeSplit)}
                     footer={renderDowntimeOverTarget(data.downtimeMinutes.overTargetMinutes)}
                     onClick={onDowntimeClick}
                     ariaLabel={
@@ -220,6 +267,7 @@ export const KpiCardsSection: React.FC<KpiCardsSectionProps> = React.memo(
                     title={t('productionOverview.kpi.actualOperating', 'VẬN HÀNH THỰC TẾ')}
                     icon={<DashboardOutlined />}
                     parts={durationParts(runtimeTotalMinutes)}
+                    split={timeSplit(data.runtimeSplit)}
                     progress={showCapacity ? runtimeRateVsCapacity : null}
                     footer={
                         showCapacity ? (
@@ -243,6 +291,7 @@ export const KpiCardsSection: React.FC<KpiCardsSectionProps> = React.memo(
                             unit: data.actualProduction.unit,
                         },
                     ]}
+                    split={productionSplit}
                     footer={`${t('productionOverview.kpi.planShort')}: ${
                         planTarget === null
                             ? '—'

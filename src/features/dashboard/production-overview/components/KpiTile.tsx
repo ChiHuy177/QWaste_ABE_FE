@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { Card, Progress, Tag, Typography, theme } from 'antd';
+import { Card, Progress, Tag, Tooltip, Typography, theme } from 'antd';
 import { FallOutlined, MinusOutlined, RiseOutlined } from '@ant-design/icons';
 
 const { Text } = Typography;
@@ -198,11 +198,60 @@ export const KpiValue: React.FC<KpiValueProps> = ({ tone, parts, size, muted }) 
     );
 };
 
+export interface KpiSplitItem {
+    key: string;
+    label: string;
+    value: string;
+    hint?: string;
+}
+
+const KpiSplit: React.FC<{ tone: KpiTone; items: KpiSplitItem[] }> = ({ tone, items }) => {
+    const { token } = theme.useToken();
+    return (
+        <div
+            style={{
+                display: 'flex',
+                flexWrap: 'wrap',
+                alignItems: 'center',
+                columnGap: token.marginSM,
+                rowGap: 2,
+                fontSize: 12,
+                lineHeight: '18px',
+            }}
+        >
+            {items.map((item, index) => (
+                <React.Fragment key={item.key}>
+                    {index > 0 && (
+                        <span aria-hidden style={{ color: token.colorBorder }}>
+                            |
+                        </span>
+                    )}
+                    <Tooltip title={item.hint}>
+                        <span style={{ display: 'inline-flex', gap: 4, cursor: 'default' }}>
+                            <span style={{ color: token.colorTextSecondary }}>{item.label}</span>
+                            <span
+                                style={{
+                                    fontWeight: 700,
+                                    color: tone.text,
+                                    fontVariantNumeric: 'tabular-nums',
+                                }}
+                            >
+                                {item.value}
+                            </span>
+                        </span>
+                    </Tooltip>
+                </React.Fragment>
+            ))}
+        </div>
+    );
+};
+
 interface KpiTileProps {
     tone: KpiTone;
     title: string;
     icon: React.ReactNode;
     parts: KpiValuePart[];
+    split?: KpiSplitItem[];
     muted?: boolean;
     progress?: number | null;
     footer?: React.ReactNode;
@@ -215,6 +264,7 @@ export const KpiTile: React.FC<KpiTileProps> = ({
     title,
     icon,
     parts,
+    split,
     muted,
     progress,
     footer,
@@ -225,8 +275,17 @@ export const KpiTile: React.FC<KpiTileProps> = ({
     return (
         <KpiCardShell tone={tone} onClick={onClick} ariaLabel={ariaLabel} padding={16} gap={10}>
             <KpiTitle tone={tone} title={title} icon={icon} />
-            <div style={{ flex: 1, display: 'flex', alignItems: 'center' }}>
+            <div
+                style={{
+                    flex: 1,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'center',
+                    gap: 6,
+                }}
+            >
                 <KpiValue tone={tone} parts={parts} size={28} muted={muted} />
+                {split && split.length > 0 && <KpiSplit tone={tone} items={split} />}
             </div>
             {progress != null && (
                 <Progress
