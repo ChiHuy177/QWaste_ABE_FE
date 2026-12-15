@@ -4,7 +4,6 @@ const WITH_PARAM = (base: string, param: PathParam): string => `${base}/${param}
 
 // Versions
 const V1 = 'v1';
-const V2 = 'v2';
 
 // Base paths
 const API = '/api';
@@ -19,7 +18,6 @@ const BASE_PATHS = {
     STANDARD_STEPS: `${API}/standardSteps/${V1}`,
     GROUPS: `${API}/groups/${V1}`,
     MACHINES: `${API}/machines/${V1}`,
-    MACHINES_V2: `${API}/machines/${V2}`,
     MACHINES_MONITORING: `${API}/machines/monitoring/${V1}`,
     MACHINES_OP_HISTORY: `${API}/machines/operatorHistory/${V1}`,
     ENERGY: `${API}/energy/${V1}`,
@@ -37,7 +35,6 @@ const BASE_PATHS = {
     PRODUCTION_PLANS: `${API}/productionPlans/${V1}`,
     DASHBOARD: `${API}/dashboard/${V1}`,
     WORK_CALENDAR: `${API}/workCalendar/${V1}`,
-    INCIDENTS: `${API}/incidents/${V1}`,
     MACHINE_INCIDENTS: `${API}/machineIncidents/${V1}`,
     SHIFT_PATTERNS: `${API}/shiftPatterns/${V1}`,
     DOWNTIME: `${API}/downtime/${V1}`,
@@ -50,15 +47,10 @@ export const ENDPOINTS = {
         LOGOUT: `${BASE_PATHS.AUTH}/logout`,
         REGISTER: `${BASE_PATHS.USERS}/register/initiate`,
         REGISTER_VERIFY: `${BASE_PATHS.USERS}/register/verify`,
-        REGISTER_RESEND: `${BASE_PATHS.USERS}/register/resend`,
     },
     SPACES: {
-        BASE: BASE_PATHS.SPACES,
         DETAIL: (id: PathParam) => WITH_PARAM(BASE_PATHS.SPACES, id),
         ALL: BASE_PATHS.SPACES,
-        WITH_CHILDREN_BY_LEVEL: (level: PathParam) =>
-            `${BASE_PATHS.SPACES}/level/${level}/withChildren`,
-        BY_LEVEL: (level: PathParam) => `${BASE_PATHS.SPACES}/level/${level}`,
         PICKING_REGISTRATION: `${BASE_PATHS.SPACES}/picking/registration`,
         PICKING_BY_LEVEL: (level: PathParam) => `${BASE_PATHS.SPACES}/level/${level}`,
         PICKING_BY_LEVEL_WITH_CHILDREN: (level: PathParam) =>
@@ -68,20 +60,6 @@ export const ENDPOINTS = {
         MONITORING: {
             OVERVIEW_BY_FILTER: `${BASE_PATHS.SPACES_MONITORING}/overview/byFilter`,
             OVERVIEW_BY_DATE_RANGE: `${BASE_PATHS.SPACES_MONITORING}/overview/byDateRange`,
-            ERROR_DETAIL_BY_FILTER: `${BASE_PATHS.MACHINES_MONITORING}/errorDetail/byFilter`,
-            ERROR_DETAIL_BY_DATE_RANGE: `${BASE_PATHS.MACHINES_MONITORING}/errorDetail/byDateRange`,
-            ERROR_COUNT_BY_FILTER: `${BASE_PATHS.SPACES_MONITORING}/machineErrorChart/byFilter`,
-            ERROR_COUNT_BY_DATE_RANGE: `${BASE_PATHS.SPACES_MONITORING}/machineErrorChart/byDateRange`,
-            MTBF_BY_FILTER: `${BASE_PATHS.SPACES_MONITORING}/mtbfChart/byFilter`,
-            MTBF_BY_DATE_RANGE: `${BASE_PATHS.SPACES_MONITORING}/mtbfChart/byDateRange`,
-            MTTR_BY_FILTER: `${BASE_PATHS.SPACES_MONITORING}/mttrChart/byFilter`,
-            MTTR_BY_DATE_RANGE: `${BASE_PATHS.SPACES_MONITORING}/mttrChart/byDateRange`,
-            MACHINE_STATUS_SUMMARY_BY_FILTER: `${BASE_PATHS.SPACES_MONITORING}/machineStatusSummary/byFilter`,
-            MACHINE_STATUS_SUMMARY_BY_DATE_RANGE: `${BASE_PATHS.SPACES_MONITORING}/machineStatusSummary/byDateRange`,
-            MACHINE_STATUS_LOG_CHART_BY_FILTER: `${BASE_PATHS.SPACES_MONITORING}/machineStatusLogChart/byFilter`,
-            MACHINE_STATUS_LOG_CHART_BY_DATE_RANGE: `${BASE_PATHS.SPACES_MONITORING}/machineStatusLogChart/byDateRange`,
-            PERFORMANCE_REPORT_BY_FILTER: `${BASE_PATHS.SPACES_MONITORING}/performanceReport/byFilter`,
-            PERFORMANCE_REPORT_BY_DATE_RANGE: `${BASE_PATHS.SPACES_MONITORING}/performanceReport/byDateRange`,
             PERFORMANCE_REPORT_BY_MACHINE_BY_FILTER: (machineId: PathParam) =>
                 WITH_PARAM(`${BASE_PATHS.SPACES_MONITORING}/performanceReport/byFilter`, machineId),
             PERFORMANCE_REPORT_BY_MACHINE_BY_DATE_RANGE: (machineId: PathParam) =>
@@ -89,14 +67,6 @@ export const ENDPOINTS = {
                     `${BASE_PATHS.SPACES_MONITORING}/performanceReport/byDateRange`,
                     machineId
                 ),
-            PERFORMANCE_REPORT: {
-                BY_FILTER: `${BASE_PATHS.SPACES_MONITORING}/performanceReport/byFilter`,
-                BY_DATE_RANGE: `${BASE_PATHS.SPACES_MONITORING}/performanceReport/byDateRange`,
-                MACHINE_BY_FILTER: (machineId: PathParam) =>
-                    `${BASE_PATHS.SPACES_MONITORING}/performanceReport/byFilter/${machineId}`,
-                MACHINE_BY_DATE_RANGE: (machineId: PathParam) =>
-                    `${BASE_PATHS.SPACES_MONITORING}/performanceReport/byDateRange/${machineId}`,
-            },
         },
     },
     SPACE_LEVELS: {
@@ -111,16 +81,12 @@ export const ENDPOINTS = {
     GROUPS: {
         BASE: BASE_PATHS.GROUPS,
         DETAIL: (id: PathParam) => WITH_PARAM(BASE_PATHS.GROUPS, id),
-        PICKING: `${BASE_PATHS.GROUPS}/picking`,
     },
     MACHINE: {
         BASE: BASE_PATHS.MACHINES,
         DETAIL: (id: PathParam) => WITH_PARAM(BASE_PATHS.MACHINES, id),
         WITH_LOGS: `${BASE_PATHS.MACHINES_MONITORING}/overview/byFilter`,
-        OVERVIEW_BY_CURRENT_SHIFT: (machineId: PathParam) =>
-            `${BASE_PATHS.MACHINES_MONITORING}/overview/byCurrentShift/${machineId}`,
         RESTORE: (id: PathParam) => `${BASE_PATHS.MACHINES}/${id}/restoring`,
-        MACHINE_LIST: `${BASE_PATHS.MACHINES_V2}/machineList`,
         PAGINATION: BASE_PATHS.MACHINES,
         PICKING_BY_OPERATION_TYPE: `${BASE_PATHS.MACHINES}/pickingByOperationType`,
         MACHINE_OPERATOR_HISTORY: {
@@ -136,15 +102,9 @@ export const ENDPOINTS = {
         RESTORE: (id: PathParam) => `${BASE_PATHS.USERS}/${id}/restoring`,
         CHANGE_PASSWORD_VERIFY: `${BASE_PATHS.USERS}/changePasswordVerification`,
         CHANGE_PASSWORD_CODE: `${BASE_PATHS.USERS}/changePasswordCode`,
-        ADMIN_RESET_PASSWORD: (userId: PathParam) =>
-            `${BASE_PATHS.USERS}/${userId}/changePasswordByAdmin`,
         ROLES_PERMISSIONS_SUMMARY: (userId: PathParam) =>
             `${BASE_PATHS.USERS}/${userId}/rolesAndPermissionsSummary`,
         UPDATE_ROLES_PERMISSIONS: `${BASE_PATHS.USERS}/rolesAndPermissions`,
-        PICKING_BY_ROLE: `${BASE_PATHS.USERS}/pickingByRole`,
-        REGISTER_INITIATE: `${BASE_PATHS.USERS}/register/initiate`,
-        REGISTER_VERIFY: `${BASE_PATHS.USERS}/register/verify`,
-        REGISTER_RESEND: `${BASE_PATHS.USERS}/register/resend`,
     },
     ENERGY: {
         OVERVIEW_BY_FILTER: `${BASE_PATHS.ENERGY}/overview/byFilter`,
@@ -161,7 +121,6 @@ export const ENDPOINTS = {
     MACHINE_TYPES: {
         BASE: BASE_PATHS.MACHINE_TYPES,
         DETAIL: (id: PathParam) => WITH_PARAM(BASE_PATHS.MACHINE_TYPES, id),
-        PICKING: `${BASE_PATHS.MACHINE_TYPES}/picking`,
     },
     NOTIFICATIONS: {
         BASE: BASE_PATHS.NOTIFICATIONS,
@@ -170,24 +129,17 @@ export const ENDPOINTS = {
     },
     PERMISSION: {
         BASE: BASE_PATHS.PERMISSIONS,
-        GET: BASE_PATHS.PERMISSIONS,
-        GET_BY_ID: (id: PathParam) => WITH_PARAM(BASE_PATHS.PERMISSIONS, id),
-        UPDATE: BASE_PATHS.PERMISSIONS,
-        DELETE: (id: PathParam) => WITH_PARAM(BASE_PATHS.PERMISSIONS, id),
+        DETAIL: (id: PathParam) => WITH_PARAM(BASE_PATHS.PERMISSIONS, id),
     },
     ROLE: {
         BASE: BASE_PATHS.ROLES,
-        GET: BASE_PATHS.ROLES,
-        GET_BY_ID: (id: PathParam) => WITH_PARAM(BASE_PATHS.ROLES, id),
-        UPDATE: BASE_PATHS.ROLES,
-        DELETE: (id: PathParam) => WITH_PARAM(BASE_PATHS.ROLES, id),
+        DETAIL: (id: PathParam) => WITH_PARAM(BASE_PATHS.ROLES, id),
+        PICKING: `${BASE_PATHS.ROLES}/picking`,
     },
     INDUSTRY_FILTER: {
         BASE: BASE_PATHS.INDUSTRY_FILTERS,
         DETAIL: (id: PathParam) => WITH_PARAM(BASE_PATHS.INDUSTRY_FILTERS, id),
         PICKING: `${BASE_PATHS.INDUSTRY_FILTERS}/picking`,
-        PRIMARY: `${BASE_PATHS.INDUSTRY_FILTERS}/primary`,
-        SHIFTS: `${BASE_PATHS.INDUSTRY_FILTERS}/shifts`,
     },
     SHIFT_BREAK_PERIOD: {
         BASE: BASE_PATHS.SHIFT_BREAK_PERIODS,
@@ -199,7 +151,6 @@ export const ENDPOINTS = {
             HIGHEST: `${BASE_PATHS.UTILS}/spaceLevels/highest`,
         },
         FILTERS: {
-            ALL_PERIODS: `${BASE_PATHS.UTILS}/filters/allPeriods`,
             SHIFTS_FOR_DATE: `${BASE_PATHS.UTILS}/filters/shiftsForDate`,
         },
     },
@@ -240,22 +191,13 @@ export const ENDPOINTS = {
         BASE: BASE_PATHS.WORK_CALENDAR,
         BATCH_UPDATE: `${BASE_PATHS.WORK_CALENDAR}/batchUpdate`,
         RESET: `${BASE_PATHS.WORK_CALENDAR}/reset`,
-        CHECK_ALARM: `${BASE_PATHS.WORK_CALENDAR}/checkAlarm`,
         CONFIRM_MONTH: `${BASE_PATHS.WORK_CALENDAR}/confirmMonth`,
-    },
-    INCIDENTS: {
-        BASE: BASE_PATHS.INCIDENTS,
-        DETAIL: (id: PathParam) => WITH_PARAM(BASE_PATHS.INCIDENTS, id),
-        STATS: `${BASE_PATHS.INCIDENTS}/stats`,
-        RESOLVE: (id: PathParam) => `${BASE_PATHS.INCIDENTS}/${id}/resolve`,
     },
     MACHINE_INCIDENTS: {
         BASE: BASE_PATHS.MACHINE_INCIDENTS,
         DETAIL: (id: PathParam) => WITH_PARAM(BASE_PATHS.MACHINE_INCIDENTS, id),
     },
     SHIFT_PATTERNS: {
-        BASE: BASE_PATHS.SHIFT_PATTERNS,
-        DETAIL: (id: PathParam) => WITH_PARAM(BASE_PATHS.SHIFT_PATTERNS, id),
         PICKING: `${BASE_PATHS.SHIFT_PATTERNS}/picking`,
     },
     DASHBOARD: {
@@ -297,26 +239,6 @@ export const ENDPOINTS = {
             WITH_PARAM(`${BASE_PATHS.DASHBOARD}/runtime/byFilter`, machineId),
         RUNTIME_FOR_MACHINE_BY_DATE_RANGE: (machineId: PathParam) =>
             WITH_PARAM(`${BASE_PATHS.DASHBOARD}/runtime/byDateRange`, machineId),
-        EFFICIENCY: {
-            BY_FILTER: `${BASE_PATHS.DASHBOARD}/efficiency/byFilter`,
-            BY_DATE_RANGE: `${BASE_PATHS.DASHBOARD}/efficiency/byDateRange`,
-            MACHINE_BY_FILTER: (machineId: PathParam) =>
-                `${BASE_PATHS.DASHBOARD}/efficiency/byFilter/${machineId}`,
-            MACHINE_BY_DATE_RANGE: (machineId: PathParam) =>
-                `${BASE_PATHS.DASHBOARD}/efficiency/byDateRange/${machineId}`,
-        },
-        CAPACITY: {
-            MACHINE_BY_FILTER: (machineId: PathParam) =>
-                `${BASE_PATHS.DASHBOARD}/capacity/byFilter/${machineId}`,
-            MACHINE_BY_DATE_RANGE: (machineId: PathParam) =>
-                `${BASE_PATHS.DASHBOARD}/capacity/byDateRange/${machineId}`,
-        },
-        PRODUCTION: {
-            BY_MACHINE_BY_FILTER: (machineId: PathParam) =>
-                `${BASE_PATHS.DASHBOARD}/production/byMachine/byFilter/${machineId}`,
-            BY_MACHINE_BY_DATE_RANGE: (machineId: PathParam) =>
-                `${BASE_PATHS.DASHBOARD}/production/byMachine/byDateRange/${machineId}`,
-        },
     },
     DOWNTIME: {
         MACHINES_BY_FILTER: `${BASE_PATHS.DOWNTIME}/machines/byFilter`,

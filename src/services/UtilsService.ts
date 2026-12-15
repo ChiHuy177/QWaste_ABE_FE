@@ -40,18 +40,6 @@ export class UtilsService {
     }
 
     /**
-     * GET all PERIOD filters
-     */
-    static async getAllPeriods(): Promise<IndustryFilter[]> {
-        const response = await NetworkService.requestJson<IndustryFilter[]>({
-            method: 'GET',
-            url: ENDPOINTS.UTILS.FILTERS.ALL_PERIODS,
-        });
-        const filters = (response.result as IndustryFilter[]) || [];
-        return [...filters].sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
-    }
-
-    /**
      * GET SHIFT and OT filters for a specific date according to that date's shift pattern
      * @param date Date in format YYYY-MM-DD
      */

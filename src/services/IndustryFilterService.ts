@@ -37,24 +37,6 @@ export class IndustryFilterService {
         return response.result as IndustryFilter;
     }
 
-    static async getPrimaryIndustryFilters(): Promise<IndustryFilter[]> {
-        const response = await NetworkService.requestJson<IndustryFilter[]>({
-            method: 'GET',
-            url: ENDPOINTS.INDUSTRY_FILTER.PRIMARY,
-        });
-        const filters = (response.result as IndustryFilter[]) || [];
-        return [...filters].sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
-    }
-
-    static async getShiftFilters(): Promise<IndustryFilter[]> {
-        const response = await NetworkService.requestJson<IndustryFilter[]>({
-            method: 'GET',
-            url: ENDPOINTS.INDUSTRY_FILTER.SHIFTS,
-        });
-        const filters = (response.result as IndustryFilter[]) || [];
-        return [...filters].sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
-    }
-
     static async createIndustryFilter(filterData: IndustryFilterFormData): Promise<IndustryFilter> {
         const response = await NetworkService.requestJson<IndustryFilter>({
             method: 'POST',

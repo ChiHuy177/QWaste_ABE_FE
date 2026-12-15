@@ -34,23 +34,6 @@ export class AuthService {
         }
     }
 
-    static async refreshToken(): Promise<void> {
-        try {
-            const response = await NetworkService.requestJson({
-                method: 'POST',
-                url: ENDPOINTS.AUTH.REFRESH,
-            });
-
-            if (response.code !== 200) {
-                throw new Error(response.message || 'Refresh failed');
-            }
-            // BFF: Proxy cập nhật httpOnly cookie, client không cần token
-        } catch (error: unknown) {
-            console.error('[AUTH SERVICE] Refresh failed:', getApiErrorMessage(error));
-            throw error;
-        }
-    }
-
     static async logout(): Promise<void> {
         try {
             await NetworkService.requestJson({

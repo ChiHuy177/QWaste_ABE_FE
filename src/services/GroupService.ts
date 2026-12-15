@@ -3,14 +3,6 @@ import { NetworkService } from './NetworkService';
 import { ENDPOINTS } from './endpoints';
 
 export class GroupService {
-    static async getAllGroupsPicking(): Promise<UserGroup[]> {
-        const response = await NetworkService.requestJson<UserGroup[]>({
-            method: 'GET',
-            url: ENDPOINTS.GROUPS.PICKING,
-        });
-
-        return response.result!;
-    }
     static async getAllGroups(): Promise<UserGroup[]> {
         const response = await NetworkService.requestJson<UserGroup[]>({
             method: 'GET',
