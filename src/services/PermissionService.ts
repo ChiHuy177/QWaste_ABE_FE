@@ -1,11 +1,12 @@
 import { Permission } from '@/types/Permission';
 import { NetworkService } from './NetworkService';
+import { ENDPOINTS } from './endpoints';
 
 export class PermissionService {
     static async getAllPermissions(): Promise<Permission[]> {
         const response = await NetworkService.requestJson<Permission[]>({
             method: 'GET',
-            url: '/api/permissions/v1',
+            url: ENDPOINTS.PERMISSION.BASE,
         });
         return response.result as Permission[];
     }
@@ -13,7 +14,7 @@ export class PermissionService {
     static async createPermission(permission: Partial<Permission>): Promise<Permission> {
         const response = await NetworkService.requestJson<Permission>({
             method: 'POST',
-            url: '/api/permissions/v1',
+            url: ENDPOINTS.PERMISSION.BASE,
             data: permission,
         });
         return response.result as Permission;
@@ -22,7 +23,7 @@ export class PermissionService {
     static async getPermissionById(id: number): Promise<Permission> {
         const response = await NetworkService.requestJson<Permission>({
             method: 'GET',
-            url: `/api/permissions/v1/${id}`,
+            url: ENDPOINTS.PERMISSION.DETAIL(id),
         });
         return response.result as Permission;
     }
@@ -30,7 +31,7 @@ export class PermissionService {
     static async updatePermission(permission: Permission): Promise<Permission> {
         const response = await NetworkService.requestJson<Permission>({
             method: 'PUT',
-            url: '/api/permissions/v1',
+            url: ENDPOINTS.PERMISSION.BASE,
             data: permission,
         });
         return response.result as Permission;
@@ -39,7 +40,7 @@ export class PermissionService {
     static async deletePermission(id: number): Promise<void> {
         const response = await NetworkService.requestJson<void>({
             method: 'DELETE',
-            url: `/api/permissions/v1/${id}`,
+            url: ENDPOINTS.PERMISSION.DETAIL(id),
         });
         return response.result;
     }

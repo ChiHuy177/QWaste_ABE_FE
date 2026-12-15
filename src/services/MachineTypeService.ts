@@ -4,13 +4,6 @@ import { ENDPOINTS } from "./endpoints";
 import { MachineTypeFormData } from "@/types/MachineType";
 
 export class MachineTypeService {
-    static async getAllMachineTypesPicking(): Promise<MachineType[]> {
-        const response = await NetworkService.requestJson<MachineType[]>({
-            method: 'GET',
-            url: ENDPOINTS.MACHINE_TYPES.PICKING,
-        });
-        return response.result as MachineType[];
-    }
     static async getAllMachineTypes(): Promise<MachineType[]> {
         const response = await NetworkService.requestJson<MachineType[]>({
             method: 'GET',

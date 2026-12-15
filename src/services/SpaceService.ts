@@ -8,7 +8,6 @@ import {
     SpaceOverview,
     SpacePickingWithChildren,
 } from '@/types/Space';
-import { MachineErrorDetailResponse } from '@/types/Monitoring';
 import { NetworkService } from './NetworkService';
 import { ENDPOINTS } from './endpoints';
 
@@ -119,35 +118,5 @@ export class SpaceService {
             url,
         });
         return response.result as SpaceOverview;
-    }
-
-    // Machine Error Detail
-    static async getErrorDetailByFilter(
-        filterId: number,
-        machineId: string,
-        shiftFilterId?: number | null
-    ): Promise<MachineErrorDetailResponse> {
-        let url = `${ENDPOINTS.SPACES.MONITORING.ERROR_DETAIL_BY_FILTER}?filterId=${filterId}&machineId=${machineId}`;
-        if (shiftFilterId != null) url += `&shiftFilterId=${shiftFilterId}`;
-        const response = await NetworkService.requestJson<{ data: MachineErrorDetailResponse }>({
-            method: 'GET',
-            url,
-        });
-        return response.result as unknown as MachineErrorDetailResponse;
-    }
-
-    static async getErrorDetailByDateRange(
-        startDate: string,
-        endDate: string,
-        machineId: string,
-        filterId?: number
-    ): Promise<MachineErrorDetailResponse> {
-        let url = `${ENDPOINTS.SPACES.MONITORING.ERROR_DETAIL_BY_DATE_RANGE}?startDate=${startDate}&endDate=${endDate}&machineId=${machineId}`;
-        if (filterId != null) url += `&filterId=${filterId}`;
-        const response = await NetworkService.requestJson<{ data: MachineErrorDetailResponse }>({
-            method: 'GET',
-            url,
-        });
-        return response.result as unknown as MachineErrorDetailResponse;
     }
 }
