@@ -23,6 +23,7 @@ interface SpaceOverviewGridProps {
         timePeriod?: string;
         timePeriodValue?: string;
     };
+    showShiftSplit?: boolean;
 }
 
 const SpaceOverviewGrid: React.FC<SpaceOverviewGridProps> = ({
@@ -30,6 +31,7 @@ const SpaceOverviewGrid: React.FC<SpaceOverviewGridProps> = ({
     expandedSpaces,
     onToggle,
     filterInfo,
+    showShiftSplit = true,
 }) => {
     const { t } = useTranslation();
     const [selectedMachine, setSelectedMachine] = useState<MachineOverview | null>(null);
@@ -137,6 +139,7 @@ const SpaceOverviewGrid: React.FC<SpaceOverviewGridProps> = ({
                             expandedSpaces={expandedSpaces}
                             onToggle={onToggle}
                             onMachineClick={handleMachineClick}
+                            showShiftSplit={showShiftSplit}
                         />
                     ))
                 )}

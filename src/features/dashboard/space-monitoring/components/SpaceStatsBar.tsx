@@ -13,6 +13,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { SpaceComputedStats } from '@/types/Space';
 import { formatSeconds } from '@/utils/spaceStatsUtils';
+import ShiftSplitTooltip from './ShiftSplitTooltip';
 
 interface SpaceStatsBarProps {
     stats: SpaceComputedStats;
@@ -49,22 +50,28 @@ const SpaceStatsBar: React.FC<SpaceStatsBarProps> = ({ stats, variant }) => {
         };
         return (
             <Flex gap={8} wrap="wrap" align="center">
-                <Tag color="success" style={tagStyle}>
-                    {t('factoryOverview.onlineTime', 'Online time')}:{' '}
-                    <strong style={timeValueStyle}>
-                        {formatSeconds(
-                            stats.runtimeSeconds + stats.idleSeconds + stats.errorSeconds
-                        )}
-                    </strong>
-                </Tag>
-                <Tag color="warning" style={tagStyle}>
-                    {t('factoryOverview.zone.stop', 'Stop')}:{' '}
-                    <strong style={timeValueStyle}>{formatSeconds(stats.idleSeconds)}</strong>
-                </Tag>
-                <Tag color="error" style={tagStyle}>
-                    {t('factoryOverview.zone.error', 'Error')}:{' '}
-                    <strong style={timeValueStyle}>{formatSeconds(stats.errorSeconds)}</strong>
-                </Tag>
+                <ShiftSplitTooltip stats={stats} statusKeys={['runtime', 'idle', 'error']}>
+                    <Tag color="success" style={tagStyle}>
+                        {t('factoryOverview.onlineTime', 'Online time')}:{' '}
+                        <strong style={timeValueStyle}>
+                            {formatSeconds(
+                                stats.runtimeSeconds + stats.idleSeconds + stats.errorSeconds
+                            )}
+                        </strong>
+                    </Tag>
+                </ShiftSplitTooltip>
+                <ShiftSplitTooltip stats={stats} statusKeys={['idle']}>
+                    <Tag color="warning" style={tagStyle}>
+                        {t('factoryOverview.zone.stop', 'Stop')}:{' '}
+                        <strong style={timeValueStyle}>{formatSeconds(stats.idleSeconds)}</strong>
+                    </Tag>
+                </ShiftSplitTooltip>
+                <ShiftSplitTooltip stats={stats} statusKeys={['error']}>
+                    <Tag color="error" style={tagStyle}>
+                        {t('factoryOverview.zone.error', 'Error')}:{' '}
+                        <strong style={timeValueStyle}>{formatSeconds(stats.errorSeconds)}</strong>
+                    </Tag>
+                </ShiftSplitTooltip>
                 <Tag style={tagStyle}>
                     <DesktopOutlined />{' '}
                     <strong style={countValueStyle}>{stats.totalMachines}</strong>

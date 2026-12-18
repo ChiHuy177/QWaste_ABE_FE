@@ -96,6 +96,7 @@ const SpaceMonitoringPage: React.FC = () => {
         spaceData,
         isLoading,
         isLoadingSpaces,
+        error,
     } = useAppSelector((state) => state.factoryOverview) as IFactoryOverviewStoreState;
 
     const [isExporting, setIsExporting] = useState(false);
@@ -143,6 +144,12 @@ const SpaceMonitoringPage: React.FC = () => {
     useEffect(() => {
         dispatch(factoryOverviewActions.fetchSpaces());
     }, [dispatch]);
+
+    useEffect(() => {
+        if (!error) return;
+        toast.error(i18n.exists(error) ? t(error) : error, { id: error });
+        dispatch(factoryOverviewActions.setError(null));
+    }, [error, dispatch, i18n, t]);
 
     useEffect(() => {
         const paramValue = searchParams.get('factoryId');
@@ -936,13 +943,16 @@ const SpaceMonitoringPage: React.FC = () => {
         [spaces, activeFactoryId, activeTimePeriodLabel, selectedTimePeriod]
     );
 
+    const showShiftSplit = currentShiftId == null;
+
     const factoryStats = useMemo(() => {
         if (!spaceData) {
             return {
                 energyConsumption: 0,
-                totalRunTime: 0,
-                totalStopTime: 0,
-                totalErrorTime: 0,
+                totalRunSeconds: 0,
+                totalStopSeconds: 0,
+                totalErrorSeconds: 0,
+                shiftSplit: undefined,
             };
         }
 
@@ -950,11 +960,15 @@ const SpaceMonitoringPage: React.FC = () => {
 
         return {
             energyConsumption: stats.energyKwh,
-            totalRunTime: stats.runtimeSeconds / 3600,
-            totalStopTime: stats.idleSeconds / 3600,
-            totalErrorTime: stats.errorSeconds / 3600,
+            totalRunSeconds: stats.runtimeSeconds,
+            totalStopSeconds: stats.idleSeconds,
+            totalErrorSeconds: stats.errorSeconds,
+            shiftSplit:
+                showShiftSplit && stats.hasShiftSplit
+                    ? { inShift: stats.inShiftSeconds, outsideShift: stats.outsideShiftSeconds }
+                    : undefined,
         };
-    }, [spaceData]);
+    }, [spaceData, showShiftSplit]);
 
     const showFactoryCards = selectedFactoryId === null;
     const isZoneViewLoading = !showFactoryCards && hasSearched && isLoading;
@@ -1002,9 +1016,10 @@ const SpaceMonitoringPage: React.FC = () => {
                 <>
                     <FactoryStatsCards
                         energyConsumption={factoryStats.energyConsumption}
-                        totalRunTime={factoryStats.totalRunTime}
-                        totalStopTime={factoryStats.totalStopTime}
-                        totalErrorTime={factoryStats.totalErrorTime}
+                        totalRunSeconds={factoryStats.totalRunSeconds}
+                        totalStopSeconds={factoryStats.totalStopSeconds}
+                        totalErrorSeconds={factoryStats.totalErrorSeconds}
+                        shiftSplit={factoryStats.shiftSplit}
                     />
 
                     <SpaceOverviewGrid
@@ -1012,6 +1027,7 @@ const SpaceMonitoringPage: React.FC = () => {
                         expandedSpaces={expandedSpaces}
                         onToggle={handleToggleSpace}
                         filterInfo={gridFilterInfo}
+                        showShiftSplit={showShiftSplit}
                     />
                 </>
             )}
