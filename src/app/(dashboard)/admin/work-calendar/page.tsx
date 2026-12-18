@@ -13,6 +13,7 @@ import {
     WorkCalendarGrid,
     EditDayModal,
 } from '@/features/dashboard/work-calendar';
+import ShiftOverlapModal from '@/components/shared/ShiftOverlapModal';
 import {
     DayType,
     WorkCalendarDayResponse,
@@ -42,6 +43,7 @@ export default function WorkCalendarPage() {
         isSaving,
         isResetting,
         isConfirming,
+        shiftOverlapError,
     } = useAppSelector((state) => state.workCalendar);
 
     useEffect(() => {
@@ -221,6 +223,10 @@ export default function WorkCalendarPage() {
         dispatch(workCalendarActions.setIsEditModalOpen(false));
     }, [dispatch]);
 
+    const handleCloseShiftOverlap = useCallback(() => {
+        dispatch(workCalendarActions.setShiftOverlapError(null));
+    }, [dispatch]);
+
     const handleClearSelection = useCallback(() => {
         dispatch(workCalendarActions.setSelectedDates([]));
     }, [dispatch]);
@@ -276,6 +282,8 @@ export default function WorkCalendarPage() {
                 onClose={handleCloseEditModal}
                 onSave={handleEditModalSave}
             />
+
+            <ShiftOverlapModal error={shiftOverlapError} onClose={handleCloseShiftOverlap} />
         </div>
     );
 }
