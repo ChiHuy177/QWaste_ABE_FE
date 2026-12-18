@@ -265,11 +265,13 @@ const ProductionOverviewPage: React.FC = () => {
         if (liveKpiData) {
             const oeeVal = liveKpiData.oee.current;
             const statusTag =
-                oeeVal >= 85
-                    ? t('productionOverview.kpi.targetMet', 'Đạt mục tiêu (≥85%)')
-                    : oeeVal >= 70
-                      ? t('productionOverview.kpi.improveArea', 'Vùng cải thiện (70–84%)')
-                      : t('productionOverview.kpi.needImprove', 'Cần cải thiện (<70%)');
+                oeeVal === null
+                    ? ''
+                    : oeeVal >= 85
+                      ? t('productionOverview.kpi.targetMet', 'Đạt mục tiêu (≥85%)')
+                      : oeeVal >= 70
+                        ? t('productionOverview.kpi.improveArea', 'Vùng cải thiện (70–84%)')
+                        : t('productionOverview.kpi.needImprove', 'Cần cải thiện (<70%)');
 
             return {
                 ...liveKpiData,
@@ -290,10 +292,10 @@ const ProductionOverviewPage: React.FC = () => {
 
         return {
             oee: {
-                current: 0,
+                current: null,
                 target: 85.0,
-                yesterdayDiff: 0,
-                statusTag: t('productionOverview.kpi.needImprove', 'Cần cải thiện (<70%)'),
+                yesterdayDiff: null,
+                statusTag: '',
             },
             downtimeMinutes: {
                 current: 0,

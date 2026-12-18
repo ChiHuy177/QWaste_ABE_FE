@@ -74,11 +74,11 @@ export const MachineDetailView: React.FC<MachineDetailViewProps> = React.memo(
                 const oeeVal =
                     eff?.efficiencyPercentage != null
                         ? Number(eff.efficiencyPercentage.toFixed(1))
-                        : 0;
+                        : null;
                 const yesterdayDiffVal =
                     eff?.efficiencyDeltaPercentage != null
                         ? Number(eff.efficiencyDeltaPercentage.toFixed(1))
-                        : 0;
+                        : null;
 
                 const totalDowntimeSec = down?.downtimeSeconds ?? 0;
                 const downtimeMins = Math.round(totalDowntimeSec / 60);
@@ -112,11 +112,13 @@ export const MachineDetailView: React.FC<MachineDetailViewProps> = React.memo(
                           : 0;
 
                 const statusTag =
-                    oeeVal >= 85
-                        ? t('productionOverview.kpi.targetMet', 'Đạt mục tiêu (≥85%)')
-                        : oeeVal >= 70
-                          ? t('productionOverview.kpi.improveArea', 'Vùng cải thiện (70–84%)')
-                          : t('productionOverview.kpi.needImprove', 'Cần cải thiện (<70%)');
+                    oeeVal === null
+                        ? ''
+                        : oeeVal >= 85
+                          ? t('productionOverview.kpi.targetMet', 'Đạt mục tiêu (≥85%)')
+                          : oeeVal >= 70
+                            ? t('productionOverview.kpi.improveArea', 'Vùng cải thiện (70–84%)')
+                            : t('productionOverview.kpi.needImprove', 'Cần cải thiện (<70%)');
 
                 return {
                     oee: {
@@ -124,6 +126,7 @@ export const MachineDetailView: React.FC<MachineDetailViewProps> = React.memo(
                         target: 85.0,
                         yesterdayDiff: yesterdayDiffVal,
                         statusTag,
+                        noPlannedWorkingTime: eff != null && oeeVal === null,
                     },
                     maxCapacity: {
                         current: plannedWorkingSec,
@@ -208,7 +211,7 @@ export const MachineDetailView: React.FC<MachineDetailViewProps> = React.memo(
             const runtimeMins = Math.round(totalRuntimeSec / 60);
             const runtimeHoursVal = Number((totalRuntimeSec / 3600).toFixed(1));
 
-            let oeeVal = 0;
+            let oeeVal: number | null = null;
             if (totalPlannedWorkingSec > 0) {
                 oeeVal = Number(((totalRuntimeSec / totalPlannedWorkingSec) * 100).toFixed(1));
             } else if (validEffCount > 0) {
@@ -216,11 +219,13 @@ export const MachineDetailView: React.FC<MachineDetailViewProps> = React.memo(
             }
 
             const statusTag =
-                oeeVal >= 85
-                    ? t('productionOverview.kpi.targetMet', 'Đạt mục tiêu (≥85%)')
-                    : oeeVal >= 70
-                      ? t('productionOverview.kpi.improveArea', 'Vùng cải thiện (70–84%)')
-                      : t('productionOverview.kpi.needImprove', 'Cần cải thiện (<70%)');
+                oeeVal === null
+                    ? ''
+                    : oeeVal >= 85
+                      ? t('productionOverview.kpi.targetMet', 'Đạt mục tiêu (≥85%)')
+                      : oeeVal >= 70
+                        ? t('productionOverview.kpi.improveArea', 'Vùng cải thiện (70–84%)')
+                        : t('productionOverview.kpi.needImprove', 'Cần cải thiện (<70%)');
 
             let totalPlannedQty = 0;
             let hasPlannedQty = false;
@@ -259,7 +264,7 @@ export const MachineDetailView: React.FC<MachineDetailViewProps> = React.memo(
                 oee: {
                     current: oeeVal,
                     target: 85.0,
-                    yesterdayDiff: 0,
+                    yesterdayDiff: null,
                     statusTag,
                 },
                 maxCapacity: {

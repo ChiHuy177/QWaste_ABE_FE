@@ -7,10 +7,11 @@ export type TimelineGranularity = 'HOUR' | 'DAY' | 'WEEK' | 'MONTH';
 
 export interface KpiSummaryData {
     oee: {
-        current: number;
+        current: number | null;
         target: number;
-        yesterdayDiff: number;
+        yesterdayDiff: number | null;
         statusTag: string;
+        noPlannedWorkingTime?: boolean;
     };
     maxCapacity?: {
         current: number;

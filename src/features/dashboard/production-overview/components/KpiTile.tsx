@@ -310,9 +310,10 @@ interface KpiHeroCardProps {
     tone: KpiTone;
     title: string;
     targetLabel: string;
-    value: number;
+    value: number | null;
+    emptyReason?: string;
     valueSuffix: string;
-    delta: number;
+    delta: number | null;
     target: number;
     statusLabel: string;
     statusLevel: KpiStatusLevel;
@@ -323,6 +324,7 @@ export const KpiHeroCard: React.FC<KpiHeroCardProps> = ({
     title,
     targetLabel,
     value,
+    emptyReason,
     valueSuffix,
     delta,
     target,
@@ -345,13 +347,19 @@ export const KpiHeroCard: React.FC<KpiHeroCardProps> = ({
                 tone={tone}
                 title={title}
                 extra={
-                    <Tag
-                        color={delta >= 0 ? 'success' : 'warning'}
-                        icon={delta >= 0 ? <RiseOutlined /> : <FallOutlined />}
-                        style={{ margin: 0, fontWeight: 600, borderRadius: token.borderRadiusSM }}
-                    >
-                        {delta >= 0 ? `+${delta}` : delta}%
-                    </Tag>
+                    delta !== null && (
+                        <Tag
+                            color={delta >= 0 ? 'success' : 'warning'}
+                            icon={delta >= 0 ? <RiseOutlined /> : <FallOutlined />}
+                            style={{
+                                margin: 0,
+                                fontWeight: 600,
+                                borderRadius: token.borderRadiusSM,
+                            }}
+                        >
+                            {delta >= 0 ? `+${delta}` : delta}%
+                        </Tag>
+                    )
                 }
             />
             <div
@@ -364,19 +372,30 @@ export const KpiHeroCard: React.FC<KpiHeroCardProps> = ({
                 }}
             >
                 <div style={{ display: 'flex', alignItems: 'baseline', flexWrap: 'wrap', gap: 8 }}>
-                    <KpiValue tone={tone} parts={[{ value: `${value}`, unit: '%' }]} size={44} />
-                    <Text style={{ fontSize: 13, color: token.colorTextSecondary }}>
-                        {valueSuffix}
-                    </Text>
+                    <KpiValue
+                        tone={tone}
+                        parts={
+                            value === null ? [{ value: '—' }] : [{ value: `${value}`, unit: '%' }]
+                        }
+                        size={44}
+                        muted={value === null}
+                    />
+                    {delta !== null && (
+                        <Text style={{ fontSize: 13, color: token.colorTextSecondary }}>
+                            {valueSuffix}
+                        </Text>
+                    )}
                 </div>
-                <Progress
-                    percent={Math.max(0, Math.min(100, value))}
-                    showInfo={false}
-                    strokeColor={tone.main}
-                    railColor={token.colorFillSecondary}
-                    size={['100%', 10]}
-                    style={{ margin: 0 }}
-                />
+                {value !== null && (
+                    <Progress
+                        percent={Math.max(0, Math.min(100, value))}
+                        showInfo={false}
+                        strokeColor={tone.main}
+                        railColor={token.colorFillSecondary}
+                        size={['100%', 10]}
+                        style={{ margin: 0 }}
+                    />
+                )}
             </div>
             <div
                 style={{
@@ -387,13 +406,19 @@ export const KpiHeroCard: React.FC<KpiHeroCardProps> = ({
                     flexWrap: 'wrap',
                 }}
             >
-                <Tag
-                    color={statusLevel}
-                    icon={statusIcon}
-                    style={{ margin: 0, fontWeight: 600, borderRadius: token.borderRadiusSM }}
-                >
-                    {statusLabel}
-                </Tag>
+                {value === null ? (
+                    <Text style={{ fontSize: 12, color: token.colorTextSecondary }}>
+                        {emptyReason}
+                    </Text>
+                ) : (
+                    <Tag
+                        color={statusLevel}
+                        icon={statusIcon}
+                        style={{ margin: 0, fontWeight: 600, borderRadius: token.borderRadiusSM }}
+                    >
+                        {statusLabel}
+                    </Tag>
+                )}
                 <Text style={{ fontSize: 12, color: token.colorTextSecondary }}>
                     {targetLabel}: {target}%
                 </Text>

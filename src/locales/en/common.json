@@ -5196,6 +5196,7 @@
             "needImprove": "Needs Improvement (<70%)",
             "yieldNotApplicableShift": "Not applicable when viewing a shift",
             "noPlanYet": "No plan yet",
+            "noPlannedWorkingTime": "No planned working time",
             "inShift": "Inside shifts",
             "unplanned": "Unplanned",
             "outsideShift": "Outside shifts",
