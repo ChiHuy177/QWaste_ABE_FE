@@ -372,6 +372,14 @@
             "alt": "Logo"
         }
     },
+    "shiftOverlap": {
+        "title": "Overlapping shifts",
+        "conflictingShift": "Conflicting shift",
+        "date": "Date",
+        "shift": "Shift",
+        "shiftEndsAt": "Ends at",
+        "nextDayStartsAt": "Next day starts at"
+    },
     "workCalendar": {
         "header": {
             "title": "Work Calendar",

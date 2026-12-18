@@ -15,6 +15,7 @@ export * from './ProductionPlan';
 export * from './ErrorManagement';
 export * from './MachineIncident';
 export * from './ShiftPattern';
+export * from './ShiftOverlap';
 export * from './WorkCalendar';
 export * from './Dashboard';
 export * from './Downtime';
