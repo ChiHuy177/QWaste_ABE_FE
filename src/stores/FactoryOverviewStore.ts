@@ -3,7 +3,7 @@ import { SpacePickingWithChildren, SpaceOverview } from '@/types/Space';
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
 import { AppDispatch, RootState } from './configureStore';
 import dayjs from 'dayjs';
-import { getApiErrorMessage, getErrorStatus } from '@/utils/apiError';
+import { getErrorStatus, resolveApiErrorText } from '@/utils/apiError';
 
 export interface IFactoryOverviewStoreState {
     selectedStartDate: string;
@@ -90,12 +90,53 @@ export const { reducer } = slice;
 
 const GLOBALLY_HANDLED_STATUSES = [401, 403];
 
-const setFetchError = (error: unknown) =>
-    slice.actions.setError(
-        GLOBALLY_HANDLED_STATUSES.includes(getErrorStatus(error) ?? 0)
-            ? null
-            : getApiErrorMessage(error, 'common.errors.fetchFailed')
-    );
+const setFetchError = (error: unknown) => {
+    if (GLOBALLY_HANDLED_STATUSES.includes(getErrorStatus(error) ?? 0)) {
+        return slice.actions.setError(null);
+    }
+
+    const text = resolveApiErrorText(error, {
+        fallbackKey: 'common.errors.fetchFailed',
+        showServerMessageStatuses: [400],
+    });
+    return slice.actions.setError('key' in text ? text.key : text.message);
+};
+
+interface FetchOverviewOptions {
+    silent?: boolean;
+}
+
+let latestOverviewRequestId = 0;
+
+const loadOverview =
+    (request: () => Promise<SpaceOverview>, options?: FetchOverviewOptions) =>
+    async (dispatch: AppDispatch) => {
+        const requestId = ++latestOverviewRequestId;
+        const silent = options?.silent ?? false;
+
+        if (!silent) {
+            dispatch(slice.actions.setIsLoading(true));
+            dispatch(slice.actions.setError(null));
+        }
+
+        try {
+            const overview = await request();
+            if (silent && requestId !== latestOverviewRequestId) {
+                return { success: false, error: 'Outdated space overview response' };
+            }
+            dispatch(slice.actions.setSpaceData(overview));
+            return { success: true, data: overview };
+        } catch (error) {
+            console.error('[Factory Overview Store] Error fetching space overview:', error);
+            if (!silent) {
+                dispatch(setFetchError(error));
+                dispatch(slice.actions.setSpaceData(null));
+            }
+            return { success: false, error: 'Failed to fetch space overview' };
+        } finally {
+            if (!silent) dispatch(slice.actions.setIsLoading(false));
+        }
+    };
 
 export const factoryOverviewActions = {
     fetchSpaces: () => async (dispatch: AppDispatch) => {
@@ -115,57 +156,28 @@ export const factoryOverviewActions = {
         }
     },
 
-    fetchSpaceOverview:
-        (spaceId: number, filterId: number, shiftFilterId?: number) =>
-        async (dispatch: AppDispatch) => {
-            dispatch(slice.actions.setIsLoading(true));
-            dispatch(slice.actions.setError(null));
+    fetchSpaceOverview: (
+        spaceId: number,
+        filterId: number,
+        shiftFilterId?: number,
+        options?: FetchOverviewOptions
+    ) =>
+        loadOverview(
+            () => SpaceService.getSpaceOverview(spaceId, filterId, shiftFilterId),
+            options
+        ),
 
-            try {
-                const overview = await SpaceService.getSpaceOverview(
-                    spaceId,
-                    filterId,
-                    shiftFilterId
-                );
-                dispatch(slice.actions.setSpaceData(overview));
-                return { success: true, data: overview };
-            } catch (error) {
-                console.error('[Factory Overview Store] Error fetching space overview:', error);
-                dispatch(setFetchError(error));
-                dispatch(slice.actions.setSpaceData(null));
-                return { success: false, error: 'Failed to fetch space overview' };
-            } finally {
-                dispatch(slice.actions.setIsLoading(false));
-            }
-        },
-
-    fetchSpaceOverviewByDateRange:
-        (spaceId: number, startDate: string, endDate: string, filterId?: number) =>
-        async (dispatch: AppDispatch) => {
-            dispatch(slice.actions.setIsLoading(true));
-            dispatch(slice.actions.setError(null));
-
-            try {
-                const overview = await SpaceService.getSpaceOverviewByDateRange(
-                    spaceId,
-                    startDate,
-                    endDate,
-                    filterId
-                );
-                dispatch(slice.actions.setSpaceData(overview));
-                return { success: true, data: overview };
-            } catch (error) {
-                console.error(
-                    '[Factory Overview Store] Error fetching space overview by date range:',
-                    error
-                );
-                dispatch(setFetchError(error));
-                dispatch(slice.actions.setSpaceData(null));
-                return { success: false, error: 'Failed to fetch space overview' };
-            } finally {
-                dispatch(slice.actions.setIsLoading(false));
-            }
-        },
+    fetchSpaceOverviewByDateRange: (
+        spaceId: number,
+        startDate: string,
+        endDate: string,
+        filterId?: number,
+        options?: FetchOverviewOptions
+    ) =>
+        loadOverview(
+            () => SpaceService.getSpaceOverviewByDateRange(spaceId, startDate, endDate, filterId),
+            options
+        ),
 
     search: () => async (dispatch: AppDispatch, getState: () => RootState) => {
         const { selectedSpaceId, selectedStartDate, selectedEndDate, selectedTimePeriod } =
