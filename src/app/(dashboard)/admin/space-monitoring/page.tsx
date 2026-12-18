@@ -38,9 +38,6 @@ import quarterOfYear from 'dayjs/plugin/quarterOfYear';
 
 dayjs.extend(isoWeek);
 dayjs.extend(quarterOfYear);
-
-const OVERVIEW_REFRESH_DELAY = 30000;
-
 function collectDescendantIds(space: SpaceOverview): number[] {
     const ids: number[] = [];
     space.children.forEach((child) => {
@@ -119,8 +116,6 @@ const SpaceMonitoringPage: React.FC = () => {
     const hasWsConnectedRef = useRef(false);
     const updateTimerRef = useRef<NodeJS.Timeout | null>(null);
     const firstUpdateTimeRef = useRef<number | null>(null);
-    const overviewRefreshTimerRef = useRef<NodeJS.Timeout | null>(null);
-    const refreshOverviewRef = useRef<() => void>(() => {});
     const MAX_BATCH_DELAY = 200;
 
     usePageTitle(t('permissionSubjects.space_monitoring'));
@@ -210,14 +205,6 @@ const SpaceMonitoringPage: React.FC = () => {
 
     const activeFactoryId = selectedFactoryId ?? selectedSpaceId;
 
-    const scheduleOverviewRefresh = useCallback(() => {
-        if (overviewRefreshTimerRef.current) return;
-        overviewRefreshTimerRef.current = setTimeout(() => {
-            overviewRefreshTimerRef.current = null;
-            refreshOverviewRef.current();
-        }, OVERVIEW_REFRESH_DELAY);
-    }, []);
-
     const applyBatchedUpdates = useCallback(() => {
         if (pendingUpdates.current.size === 0) return;
 
@@ -226,7 +213,6 @@ const SpaceMonitoringPage: React.FC = () => {
             if (!currentData) return;
 
             let isDataModified = false;
-            let isRuntimeModified = false;
 
             pendingUpdates.current.forEach((update, machineId) => {
                 const entry = machinePathMapRef.current.get(machineId);
@@ -269,7 +255,6 @@ const SpaceMonitoringPage: React.FC = () => {
                 });
 
                 isDataModified = true;
-                if (update.runtimeUpdate) isRuntimeModified = true;
             });
 
             pendingUpdates.current.clear();
@@ -277,10 +262,9 @@ const SpaceMonitoringPage: React.FC = () => {
 
             if (isDataModified && currentData) {
                 dispatch(factoryOverviewActions.updateSpaceData(currentData));
-                if (isRuntimeModified) scheduleOverviewRefresh();
             }
         });
-    }, [dispatch, scheduleOverviewRefresh]);
+    }, [dispatch]);
 
     const scheduleMachineUpdate = useCallback(
         (
@@ -511,10 +495,6 @@ const SpaceMonitoringPage: React.FC = () => {
         return () => {
             activeSubscriptionsRef.current.forEach((unsub) => unsub());
             activeSubscriptionsRef.current.clear();
-            if (overviewRefreshTimerRef.current) {
-                clearTimeout(overviewRefreshTimerRef.current);
-                overviewRefreshTimerRef.current = null;
-            }
         };
     }, []);
 
@@ -668,49 +648,39 @@ const SpaceMonitoringPage: React.FC = () => {
         dispatch,
     ]);
 
-    const loadOverview = useCallback(
-        (options?: { silent?: boolean }) => {
-            if (!activeFactoryId) return;
-
-            if (isDateRange) {
-                dispatch(
-                    factoryOverviewActions.fetchSpaceOverviewByDateRange(
-                        activeFactoryId,
-                        selectedStartDate,
-                        selectedEndDate,
-                        selectedTimePeriod ?? undefined,
-                        options
-                    )
-                );
-            } else if (selectedTimePeriod) {
-                dispatch(
-                    factoryOverviewActions.fetchSpaceOverview(
-                        activeFactoryId,
-                        selectedTimePeriod,
-                        selectedShiftFilterId ?? undefined,
-                        options
-                    )
-                );
-            }
-        },
-        [
-            activeFactoryId,
-            dispatch,
-            isDateRange,
-            selectedTimePeriod,
-            selectedShiftFilterId,
-            selectedStartDate,
-            selectedEndDate,
-        ]
-    );
-
     const handleSearch = useCallback(() => {
         if (!activeFactoryId) return;
-        if (!isDateRange && !selectedTimePeriod) return;
+        if (timeFilterMode === 'PRESET' && !selectedTimePeriod) return;
 
         setHasSearched(true);
-        loadOverview();
-    }, [activeFactoryId, isDateRange, selectedTimePeriod, loadOverview]);
+
+        if (timeFilterMode === 'PRESET') {
+            dispatch(
+                factoryOverviewActions.fetchSpaceOverview(
+                    activeFactoryId,
+                    selectedTimePeriod!,
+                    selectedShiftFilterId ?? undefined
+                )
+            );
+        } else {
+            dispatch(
+                factoryOverviewActions.fetchSpaceOverviewByDateRange(
+                    activeFactoryId,
+                    selectedStartDate,
+                    selectedEndDate,
+                    selectedTimePeriod ?? undefined
+                )
+            );
+        }
+    }, [
+        activeFactoryId,
+        dispatch,
+        timeFilterMode,
+        selectedTimePeriod,
+        selectedShiftFilterId,
+        selectedStartDate,
+        selectedEndDate,
+    ]);
 
     const currentPeriodId = useMemo(() => {
         if (timeFilterMode !== 'PRESET') return null;
@@ -999,12 +969,6 @@ const SpaceMonitoringPage: React.FC = () => {
                     : undefined,
         };
     }, [spaceData, showShiftSplit]);
-
-    useEffect(() => {
-        refreshOverviewRef.current = () => {
-            if (factoryStats.shiftSplit) loadOverview({ silent: true });
-        };
-    }, [factoryStats.shiftSplit, loadOverview]);
 
     const showFactoryCards = selectedFactoryId === null;
     const isZoneViewLoading = !showFactoryCards && hasSearched && isLoading;

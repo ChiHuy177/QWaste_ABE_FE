@@ -67,28 +67,13 @@ const createOverview = (inShift: number, outside: number) => ({
     ],
 });
 
-const statusFrame = {
-    type: 'DATA',
-    payload: {
-        machineId: 'm1',
-        data: {
-            newStatus: 'IDLE',
-            previousLog: {
-                logStatus: 'RUNTIME',
-                startTime: '2026-12-18T08:00:00',
-                endTime: '2026-12-18T09:00:00',
-            },
-        },
-    },
-};
-
 const readCards = () => JSON.parse(screen.getByTestId('cards').textContent ?? '{}');
 
-const renderPage = async (shiftFilterId: number | null = null) => {
+const renderPage = async (periodFilterId = 10, shiftFilterId: number | null = null) => {
     const store = configureStore({ reducer: { factoryOverview: reducer } });
-    store.dispatch(factoryOverviewActions.setSelectedTimePeriod(10));
+    store.dispatch(factoryOverviewActions.setSelectedTimePeriod(periodFilterId));
     store.dispatch(factoryOverviewActions.setSelectedShiftFilterId(shiftFilterId));
-    const view = render(
+    render(
         <Provider store={store}>
             <SpaceMonitoringPage />
         </Provider>
@@ -96,24 +81,9 @@ const renderPage = async (shiftFilterId: number | null = null) => {
     await act(async () => {
         await jest.advanceTimersByTimeAsync(0);
     });
-    mockGetSpaceOverview.mockClear();
-    return view;
 };
 
-const sendFrame = async () => {
-    const onMessage = mockSubscribe.mock.calls[0][1];
-    await act(async () => {
-        onMessage(statusFrame);
-        await jest.advanceTimersByTimeAsync(300);
-    });
-};
-
-const advance = (ms: number) =>
-    act(async () => {
-        await jest.advanceTimersByTimeAsync(ms);
-    });
-
-describe('Trang giám sát khu vực - phần trong ca theo WebSocket', () => {
+describe('Trang giám sát khu vực - phần trong ca và phát sinh', () => {
     beforeEach(() => {
         jest.useFakeTimers();
         Object.defineProperty(window, 'matchMedia', {
@@ -127,45 +97,29 @@ describe('Trang giám sát khu vực - phần trong ca theo WebSocket', () => {
             }),
         });
         mockSubscribe.mockReset().mockReturnValue(jest.fn());
-        mockGetSpaceOverview.mockReset().mockResolvedValue(createOverview(3600, 0));
+        mockGetSpaceOverview.mockReset().mockResolvedValue(createOverview(7200, 3600));
     });
 
     afterEach(() => jest.useRealTimers());
 
-    it('nhiều frame chỉ gọi lại overview một lần và phần tách khớp lại với tổng', async () => {
+    it('xem cả ngày thì hiện phần trong ca và phát sinh', async () => {
         await renderPage();
-        mockGetSpaceOverview.mockResolvedValue(createOverview(7200, 3600));
 
-        await sendFrame();
-        await sendFrame();
-        expect(mockGetSpaceOverview).not.toHaveBeenCalled();
-
-        await advance(30000);
-
-        expect(mockGetSpaceOverview).toHaveBeenCalledTimes(1);
-        expect(mockGetSpaceOverview).toHaveBeenCalledWith(1, 10, undefined);
         expect(readCards().total).toBe(10800);
         expect(readCards().split.inShift.runtime).toBe(7200);
         expect(readCards().split.outsideShift.runtime).toBe(3600);
     });
 
-    it('đang lọc theo ca thì ẩn phần tách và không gọi lại overview', async () => {
-        await renderPage(20);
+    it('lọc kèm một ca thì ẩn phần tách', async () => {
+        await renderPage(10, 20);
+
+        expect(readCards().total).toBe(10800);
         expect(readCards().split).toBeNull();
-
-        await sendFrame();
-        await advance(60000);
-
-        expect(mockGetSpaceOverview).not.toHaveBeenCalled();
     });
 
-    it('rời trang thì hủy lần gọi lại đang chờ', async () => {
-        const { unmount } = await renderPage();
-        await sendFrame();
+    it('ca là bộ lọc chính thì cũng ẩn phần tách', async () => {
+        await renderPage(20);
 
-        unmount();
-        await advance(60000);
-
-        expect(mockGetSpaceOverview).not.toHaveBeenCalled();
+        expect(readCards().split).toBeNull();
     });
 });
