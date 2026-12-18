@@ -4449,6 +4449,7 @@
         },
         "categories": {
             "shift": "CA",
+            "ot": "OT",
             "period": "GIAI ĐOẠN"
         },
         "shiftBreaks": {

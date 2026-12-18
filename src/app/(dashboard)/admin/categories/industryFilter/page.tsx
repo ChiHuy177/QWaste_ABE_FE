@@ -7,7 +7,13 @@ import { Button, Card, Table, Grid, Spin, Descriptions, Modal, Typography, Tabs 
 import { usePageTitle } from '@/hooks/usePageTitle';
 import { PlusOutlined } from '@ant-design/icons';
 import ResponsivePageHeader from '@/components/shared/header/ResponsivePageHeader';
-import { IndustryFilter, IndustryFilterFormData } from '@/types/IndustryFilter';
+import { ShiftPatternService } from '@/services/ShiftPatternService';
+import {
+    IndustryFilter,
+    IndustryFilterCreateData,
+    IndustryFilterFormData,
+} from '@/types/IndustryFilter';
+import { ShiftPatternForPicking } from '@/types/ShiftPattern';
 import {
     getIndustryFilterTableColumns,
     type IndustryFilterTableColumnProps,
@@ -56,6 +62,9 @@ const IndustryFilterListPage = () => {
     }>({ open: false, loading: false, data: null });
 
     const [shiftOverlapError, setShiftOverlapError] = useState<ShiftOverlapError | null>(null);
+
+    const [shiftPatterns, setShiftPatterns] = useState<ShiftPatternForPicking[]>([]);
+    const [shiftPatternsLoading, setShiftPatternsLoading] = useState(false);
 
     const hasShiftBreak = viewModalState.data?.category === 'SHIFT';
 
@@ -217,6 +226,19 @@ const IndustryFilterListPage = () => {
         fetchIndustryFilterData();
     }, [fetchIndustryFilterData]);
 
+    const handleOpenCreate = useCallback(async () => {
+        setModalState({ open: true, mode: 'create', data: null });
+        setShiftPatternsLoading(true);
+        try {
+            const patterns = await ShiftPatternService.getShiftPatternsForPicking();
+            setShiftPatterns(patterns ?? []);
+        } catch (error) {
+            handleError(error, { fallbackKey: 'common.errors.fetchFailed' });
+        } finally {
+            setShiftPatternsLoading(false);
+        }
+    }, [handleError]);
+
     const handleSubmit = async (data: IndustryFilterFormData, mode: 'create' | 'edit') => {
         await executeSubmit(data, mode);
     };
@@ -224,7 +246,7 @@ const IndustryFilterListPage = () => {
     const executeSubmit = async (data: IndustryFilterFormData, mode: 'create' | 'edit') => {
         try {
             if (mode === 'create') {
-                await IndustryFilterService.createIndustryFilter(data);
+                await IndustryFilterService.createIndustryFilter(data as IndustryFilterCreateData);
                 toast.success(t('industryFilterManagement.form.createSuccess'));
             } else {
                 if (modalState.data?.filterId) {
@@ -255,8 +277,8 @@ const IndustryFilterListPage = () => {
     };
 
     const formFields = useMemo(
-        () => getIndustryFilterFormFields(t, modalState.mode),
-        [t, modalState.mode]
+        () => getIndustryFilterFormFields(t, modalState.mode, shiftPatterns, shiftPatternsLoading),
+        [t, modalState.mode, shiftPatterns, shiftPatternsLoading]
     );
     const { tableContainerRef, tableScrollY } = useAntdTableScroll();
 
@@ -297,9 +319,7 @@ const IndustryFilterListPage = () => {
                                 type="primary"
                                 icon={<PlusOutlined />}
                                 block={isMobile}
-                                onClick={() =>
-                                    setModalState({ open: true, mode: 'create', data: null })
-                                }
+                                onClick={handleOpenCreate}
                                 style={{ transition: 'box-shadow 0.2s, background-color 0.2s' }}
                             >
                                 {t('industryFilterManagement.addIndustryFilter')}
@@ -313,9 +333,7 @@ const IndustryFilterListPage = () => {
                             type="primary"
                             shape="circle"
                             icon={<PlusOutlined />}
-                            onClick={() =>
-                                setModalState({ open: true, mode: 'create', data: null })
-                            }
+                            onClick={handleOpenCreate}
                             aria-label={t('industryFilterManagement.addIndustryFilter')}
                             style={{ transition: 'box-shadow 0.2s, background-color 0.2s' }}
                         />

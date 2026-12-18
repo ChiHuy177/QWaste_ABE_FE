@@ -1,6 +1,6 @@
 import {
     IndustryFilter,
-    IndustryFilterFormData,
+    IndustryFilterCreateData,
     IndustryFilterUpdateData,
 } from '@/types/IndustryFilter';
 import { PaginatedResult } from '@/types/Common';
@@ -37,7 +37,9 @@ export class IndustryFilterService {
         return response.result as IndustryFilter;
     }
 
-    static async createIndustryFilter(filterData: IndustryFilterFormData): Promise<IndustryFilter> {
+    static async createIndustryFilter(
+        filterData: IndustryFilterCreateData
+    ): Promise<IndustryFilter> {
         const response = await NetworkService.requestJson<IndustryFilter>({
             method: 'POST',
             url: ENDPOINTS.INDUSTRY_FILTER.BASE,
