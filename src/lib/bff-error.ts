@@ -55,6 +55,12 @@ const toJoinedMessage = (value: unknown): string => {
     return value.map(messageFromItem).filter(Boolean).join('\n');
 };
 
+const withoutTokens = (result: UnknownRecord): unknown => {
+    if (Array.isArray(result)) return result;
+    const { tokens: _tokens, ...rest } = result;
+    return rest;
+};
+
 const toStringArray = (value: unknown): string[] | undefined => {
     if (!Array.isArray(value) || value.length === 0) return undefined;
     const strings = value.map(messageFromItem).filter(Boolean);
@@ -84,6 +90,7 @@ export function normalizeErrorBody(raw: unknown, httpStatus: number): UnknownRec
         code: typeof data.code === 'number' ? data.code : httpStatus,
         message,
         ...(errors ? { errors } : {}),
+        ...(result ? { result: withoutTokens(result) } : {}),
         isSuccess: false,
         source: 'upstream',
     };
