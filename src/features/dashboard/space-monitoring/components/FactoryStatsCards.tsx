@@ -9,12 +9,24 @@ import {
     CloseCircleOutlined,
 } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
+import { SpaceStatusSeconds } from '@/types/Space';
 
 interface FactoryStatsCardsProps {
     energyConsumption: number;
     totalRunTime: number;
     totalStopTime: number;
     totalErrorTime: number;
+    shiftSplit?: {
+        inShift: SpaceStatusSeconds;
+        outsideShift: SpaceStatusSeconds;
+    };
+}
+
+interface StatSplitPart {
+    key: string;
+    label: string;
+    hint: string;
+    value: string;
 }
 
 const { useBreakpoint } = Grid;
@@ -36,6 +48,7 @@ const FactoryStatsCards: React.FC<FactoryStatsCardsProps> = ({
     totalRunTime,
     totalStopTime,
     totalErrorTime,
+    shiftSplit,
 }) => {
     const { t } = useTranslation();
     const screens = useBreakpoint();
@@ -53,7 +66,34 @@ const FactoryStatsCards: React.FC<FactoryStatsCardsProps> = ({
         return `${hours}h${minutes}m`;
     };
 
-    const statsConfig = [
+    const buildSplit = (statusKey: keyof SpaceStatusSeconds): StatSplitPart[] | undefined =>
+        shiftSplit
+            ? [
+                  {
+                      key: 'inShift',
+                      label: t('factoryOverview.stats.inShift'),
+                      hint: t('factoryOverview.stats.inShiftHint'),
+                      value: formatHoursToHoursMinutes(shiftSplit.inShift[statusKey] / 3600),
+                  },
+                  {
+                      key: 'outsideShift',
+                      label: t('factoryOverview.stats.outsideShift'),
+                      hint: t('factoryOverview.stats.outsideShiftHint'),
+                      value: formatHoursToHoursMinutes(shiftSplit.outsideShift[statusKey] / 3600),
+                  },
+              ]
+            : undefined;
+
+    const statsConfig: {
+        label: string;
+        value: string;
+        fullValue: string;
+        icon: typeof ThunderboltOutlined;
+        color: string;
+        borderColor: string;
+        backgroundColor: string;
+        split?: StatSplitPart[];
+    }[] = [
         {
             label: t('factoryOverview.stats.energyConsumption'),
             value: formatEnergy(energyConsumption),
@@ -67,6 +107,7 @@ const FactoryStatsCards: React.FC<FactoryStatsCardsProps> = ({
             label: t('factoryOverview.stats.totalRunTime'),
             value: formatHoursToHoursMinutes(totalRunTime),
             fullValue: formatHoursToHoursMinutes(totalRunTime),
+            split: buildSplit('runtime'),
             icon: ClockCircleOutlined,
             color: token.colorSuccess,
             borderColor: token.colorSuccess,
@@ -76,6 +117,7 @@ const FactoryStatsCards: React.FC<FactoryStatsCardsProps> = ({
             label: t('factoryOverview.stats.totalStopTime'),
             value: formatHoursToHoursMinutes(totalStopTime),
             fullValue: formatHoursToHoursMinutes(totalStopTime),
+            split: buildSplit('idle'),
             icon: PauseCircleOutlined,
             color: token.colorWarning,
             borderColor: token.colorWarning,
@@ -85,6 +127,7 @@ const FactoryStatsCards: React.FC<FactoryStatsCardsProps> = ({
             label: t('factoryOverview.stats.totalErrorTime'),
             value: formatHoursToHoursMinutes(totalErrorTime),
             fullValue: formatHoursToHoursMinutes(totalErrorTime),
+            split: buildSplit('error'),
             icon: CloseCircleOutlined,
             color: token.colorError,
             borderColor: token.colorError,
@@ -169,6 +212,39 @@ const FactoryStatsCards: React.FC<FactoryStatsCardsProps> = ({
                                         </div>
                                     </Tooltip>
                                 </Flex>
+                                {stat.split && (
+                                    <Flex wrap="wrap" gap={4} style={{ fontSize: 12 }}>
+                                        {stat.split.map((part, partIndex) => (
+                                            <React.Fragment key={part.key}>
+                                                {partIndex > 0 && (
+                                                    <span
+                                                        style={{ color: token.colorTextQuaternary }}
+                                                    >
+                                                        |
+                                                    </span>
+                                                )}
+                                                <Tooltip title={part.hint}>
+                                                    <span
+                                                        style={{
+                                                            color: token.colorTextSecondary,
+                                                            whiteSpace: 'nowrap',
+                                                        }}
+                                                    >
+                                                        {part.label}{' '}
+                                                        <span
+                                                            style={{
+                                                                color: token.colorText,
+                                                                fontWeight: 600,
+                                                            }}
+                                                        >
+                                                            {part.value}
+                                                        </span>
+                                                    </span>
+                                                </Tooltip>
+                                            </React.Fragment>
+                                        ))}
+                                    </Flex>
+                                )}
                             </Flex>
                         </Card>
                     </Col>

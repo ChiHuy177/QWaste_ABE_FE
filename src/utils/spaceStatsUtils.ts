@@ -1,5 +1,5 @@
 import { MachineWithStatusLogsSummary } from '@/types/Machine';
-import { SpaceComputedStats, SpaceOverview } from '@/types/Space';
+import { SpaceComputedStats, SpaceOverview, SpaceStatusSeconds } from '@/types/Space';
 
 const getRuntimeValue = (
     runtimeByStatus: Record<string, number> | Map<string, number> | undefined,
@@ -10,6 +10,15 @@ const getRuntimeValue = (
         return runtimeByStatus.get(status) || 0;
     }
     return (runtimeByStatus as Record<string, number>)[status] || 0;
+};
+
+const addStatusSeconds = (
+    target: SpaceStatusSeconds,
+    source: Record<string, number> | undefined
+): void => {
+    target.runtime += getRuntimeValue(source, 'RUNTIME');
+    target.idle += getRuntimeValue(source, 'IDLE');
+    target.error += getRuntimeValue(source, 'ERROR');
 };
 
 export const collectAllMachines = (space: SpaceOverview): MachineWithStatusLogsSummary[] => {
@@ -32,6 +41,9 @@ export const computeStatsFromMachines = (
         energyKwh: 0,
         operatorCount: 0,
         totalProductions: 0,
+        hasShiftSplit: false,
+        inShiftSeconds: { runtime: 0, idle: 0, error: 0 },
+        outsideShiftSeconds: { runtime: 0, idle: 0, error: 0 },
         machinesByStatus: {
             RUNTIME: 0,
             IDLE: 0,
@@ -55,6 +67,12 @@ export const computeStatsFromMachines = (
         stats.idleSeconds += idle;
         stats.errorSeconds += error;
         stats.offlineSeconds += offline;
+
+        if (machine.plannedRuntimeByStatus || machine.unplannedRuntimeByStatus) {
+            stats.hasShiftSplit = true;
+        }
+        addStatusSeconds(stats.inShiftSeconds, machine.plannedRuntimeByStatus);
+        addStatusSeconds(stats.outsideShiftSeconds, machine.unplannedRuntimeByStatus);
 
         // energy = power * activeHours (runtime + idle + error)
         const activeHours = (runtime + idle + error) / 3600;

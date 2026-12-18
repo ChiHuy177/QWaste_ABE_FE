@@ -3303,7 +3303,11 @@
             "totalRunTime": "Total Run Time",
             "totalStopTime": "Total Stop Time",
             "totalErrorTime": "Total Error Time",
-            "totalOfflineTime": "Total Offline Time"
+            "totalOfflineTime": "Total Offline Time",
+            "inShift": "Inside shifts",
+            "outsideShift": "Outside shifts",
+            "inShiftHint": "Inside the shift windows, breaks included",
+            "outsideShiftHint": "Outside all shift windows, plus non-working days"
         },
         "zone": {
             "energy": "Energy",

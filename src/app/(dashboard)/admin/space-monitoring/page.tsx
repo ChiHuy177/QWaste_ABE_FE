@@ -96,6 +96,7 @@ const SpaceMonitoringPage: React.FC = () => {
         spaceData,
         isLoading,
         isLoadingSpaces,
+        error,
     } = useAppSelector((state) => state.factoryOverview) as IFactoryOverviewStoreState;
 
     const [isExporting, setIsExporting] = useState(false);
@@ -143,6 +144,12 @@ const SpaceMonitoringPage: React.FC = () => {
     useEffect(() => {
         dispatch(factoryOverviewActions.fetchSpaces());
     }, [dispatch]);
+
+    useEffect(() => {
+        if (!error) return;
+        toast.error(i18n.exists(error) ? t(error) : error, { id: error });
+        dispatch(factoryOverviewActions.setError(null));
+    }, [error, dispatch, i18n, t]);
 
     useEffect(() => {
         const paramValue = searchParams.get('factoryId');
@@ -943,6 +950,7 @@ const SpaceMonitoringPage: React.FC = () => {
                 totalRunTime: 0,
                 totalStopTime: 0,
                 totalErrorTime: 0,
+                shiftSplit: undefined,
             };
         }
 
@@ -953,6 +961,9 @@ const SpaceMonitoringPage: React.FC = () => {
             totalRunTime: stats.runtimeSeconds / 3600,
             totalStopTime: stats.idleSeconds / 3600,
             totalErrorTime: stats.errorSeconds / 3600,
+            shiftSplit: stats.hasShiftSplit
+                ? { inShift: stats.inShiftSeconds, outsideShift: stats.outsideShiftSeconds }
+                : undefined,
         };
     }, [spaceData]);
 
@@ -1005,6 +1016,7 @@ const SpaceMonitoringPage: React.FC = () => {
                         totalRunTime={factoryStats.totalRunTime}
                         totalStopTime={factoryStats.totalStopTime}
                         totalErrorTime={factoryStats.totalErrorTime}
+                        shiftSplit={factoryStats.shiftSplit}
                     />
 
                     <SpaceOverviewGrid

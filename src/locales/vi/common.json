@@ -2863,7 +2863,11 @@
             "totalRunTime": "Tổng Thời Gian Chạy",
             "totalStopTime": "Tổng Thời Gian Dừng",
             "totalErrorTime": "Tổng Thời Gian Lỗi",
-            "totalOfflineTime": "Tổng Thời Gian Ngoại Tuyến"
+            "totalOfflineTime": "Tổng Thời Gian Ngoại Tuyến",
+            "inShift": "Trong ca",
+            "outsideShift": "Ngoài ca",
+            "inShiftHint": "Trong khung ca, kể cả giờ nghỉ",
+            "outsideShiftHint": "Ngoài mọi khung ca, cộng ngày nghỉ"
         },
         "zone": {
             "energy": "Năng lượng",
