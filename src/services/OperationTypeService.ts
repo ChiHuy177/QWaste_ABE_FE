@@ -2,6 +2,7 @@ import {
     OperationType,
     OperationTypeFormData,
     OperationTypePaginatedParams,
+    OperationTypePickingResponse,
     OperationTypeUpdateFormData,
 } from '@/types/OperationType';
 import { PaginatedResult } from '@/types/Common';
@@ -9,6 +10,15 @@ import { NetworkService } from './NetworkService';
 import { ENDPOINTS } from './endpoints';
 
 export class OperationTypeService {
+    /** Authenticated picking list; the full unpaged endpoint requires Super Admin. */
+    static async getOperationTypesForPicking(): Promise<OperationTypePickingResponse[]> {
+        const response = await NetworkService.requestJson<OperationTypePickingResponse[]>({
+            method: 'GET',
+            url: ENDPOINTS.OPERATION_TYPES.PICKING,
+        });
+        return response.result ?? [];
+    }
+
     /** GET /api/operationTypes/v1 — danh sách phân trang từ server */
     static async getOperationTypesPaginated(
         params: OperationTypePaginatedParams
@@ -56,21 +66,6 @@ export class OperationTypeService {
         if (trimmedValue) {
             queryParams.append(key, trimmedValue);
         }
-    }
-
-    /** GET /api/operationTypes/v1 — danh sách đầy đủ KHÔNG phân trang (cho dropdown/select) */
-    static async getAllOperationTypes(): Promise<OperationType[]> {
-        const response = await NetworkService.requestJson<
-            OperationType[] | PaginatedResult<OperationType>
-        >({
-            method: 'GET',
-            url: ENDPOINTS.OPERATION_TYPES.BASE,
-        });
-        const result = response.result;
-        if (Array.isArray(result)) {
-            return result;
-        }
-        return (result as PaginatedResult<OperationType>)?.content ?? [];
     }
 
     static async getOperationTypeById(operationTypeId: number): Promise<OperationType> {

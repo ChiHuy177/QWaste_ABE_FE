@@ -1,13 +1,11 @@
 import {
     UserProfile,
     UserRolesPermissionsSummary,
-    UserForPickingByRole,
     UserCreationRequest,
     UserUpdationRequest,
     UserRolesAndPermissionsUpdationRequest,
     UserListResponse,
     UserQueryParams,
-    RegistrationResendResponse,
 } from '@/types/User';
 import { PageResponse } from '@/types/Common';
 import { NetworkService } from './NetworkService';
@@ -112,14 +110,6 @@ export class UserService {
         return response.message as string;
     }
 
-    static async adminResetPassword(userId: string): Promise<string> {
-        const response = await NetworkService.requestJson<string>({
-            method: 'PUT',
-            url: ENDPOINTS.USERS.ADMIN_RESET_PASSWORD(userId),
-        });
-        return response.message as string;
-    }
-
     static async getRolesAndPermissionsSummary(
         userId: string
     ): Promise<UserRolesPermissionsSummary> {
@@ -153,22 +143,5 @@ export class UserService {
             console.error('Error fetching operators:', error);
             return [];
         }
-    }
-
-    static async getUsersByRole(roleName: string): Promise<UserForPickingByRole[]> {
-        const response = await NetworkService.requestJson<UserForPickingByRole[]>({
-            method: 'GET',
-            url: `${ENDPOINTS.USERS.PICKING_BY_ROLE}?roleName=${roleName}`,
-        });
-        return response.result as UserForPickingByRole[];
-    }
-
-    static async resendRegistrationCode(email: string): Promise<RegistrationResendResponse> {
-        const response = await NetworkService.requestJson<RegistrationResendResponse>({
-            method: 'POST',
-            url: ENDPOINTS.USERS.REGISTER_RESEND,
-            data: { email },
-        });
-        return response.result as RegistrationResendResponse;
     }
 }

@@ -89,11 +89,11 @@ export const MachineDetailView: React.FC<MachineDetailViewProps> = React.memo(
                 const runtimeHoursVal = Number((totalRuntimeSec / 3600).toFixed(1));
 
                 const actualQty = prod?.actualQuantity ?? 0;
-                const plannedQty = prod?.plannedQuantity ?? 0;
+                const plannedQty = prod?.plannedQuantity ?? null;
                 const yieldVal =
                     prod?.productionRatioPercentage != null
                         ? Number(prod.productionRatioPercentage.toFixed(1))
-                        : 0;
+                        : null;
 
                 const actualCap = runtimeHoursVal > 0 ? Math.round(actualQty / runtimeHoursVal) : 0;
 
@@ -101,7 +101,7 @@ export const MachineDetailView: React.FC<MachineDetailViewProps> = React.memo(
                 const plannedWorkingSec = cap?.plannedWorkingSeconds ?? 0;
                 const plannedWorkingHoursVal = Number((plannedWorkingSec / 3600).toFixed(1));
                 const plannedCap =
-                    plannedWorkingHoursVal > 0 && plannedQty > 0
+                    plannedWorkingHoursVal > 0 && plannedQty != null && plannedQty > 0
                         ? Math.round(plannedQty / plannedWorkingHoursVal)
                         : 0;
                 const rateVsMax =
@@ -163,6 +163,24 @@ export const MachineDetailView: React.FC<MachineDetailViewProps> = React.memo(
                         target: plannedQty,
                         unit: t('productionOverview.machineDetail.pcs', 'sp'),
                     },
+                    downtimeSplit: down
+                        ? {
+                              inShiftMinutes: Math.round(down.plannedDowntimeSeconds / 60),
+                              unplannedMinutes: Math.round(down.unplannedDowntimeSeconds / 60),
+                          }
+                        : undefined,
+                    runtimeSplit: run
+                        ? {
+                              inShiftMinutes: Math.round(run.plannedRuntimeSeconds / 60),
+                              unplannedMinutes: Math.round(run.unplannedRuntimeSeconds / 60),
+                          }
+                        : undefined,
+                    productionSplit: prod
+                        ? {
+                              inShift: prod.inShiftActualQuantity,
+                              outsideShift: prod.outsideShiftActualQuantity,
+                          }
+                        : undefined,
                 };
             }
 
@@ -205,21 +223,23 @@ export const MachineDetailView: React.FC<MachineDetailViewProps> = React.memo(
                       : t('productionOverview.kpi.needImprove', 'Cần cải thiện (<70%)');
 
             let totalPlannedQty = 0;
+            let hasPlannedQty = false;
             let totalActualQty = 0;
 
             if (productionSeries?.buckets && productionSeries.buckets.length > 0) {
                 productionSeries.buckets.forEach((b) => {
                     if (b.plannedQuantity !== null && b.plannedQuantity !== undefined) {
                         totalPlannedQty += b.plannedQuantity;
+                        hasPlannedQty = true;
                     }
                     totalActualQty += b.actualQuantity || 0;
                 });
             }
 
             const yieldVal =
-                totalPlannedQty > 0
+                hasPlannedQty && totalPlannedQty > 0
                     ? Number(((totalActualQty / totalPlannedQty) * 100).toFixed(1))
-                    : 0;
+                    : null;
 
             const actualCap =
                 runtimeHoursVal > 0 ? Math.round(totalActualQty / runtimeHoursVal) : 0;
@@ -277,7 +297,7 @@ export const MachineDetailView: React.FC<MachineDetailViewProps> = React.memo(
                 },
                 actualProduction: {
                     current: totalActualQty,
-                    target: totalPlannedQty,
+                    target: hasPlannedQty ? totalPlannedQty : null,
                     unit: t('productionOverview.machineDetail.pcs', 'sp'),
                 },
             };

@@ -896,6 +896,9 @@
                 "statusTrack": "Current Status",
                 "plannedDate": "Production date",
                 "operationType": "Operation",
+                "moldType": "Mold Type",
+                "shotsPerProductSuffix": "shots / product",
+                "productsPerShotSuffix": "products / shot",
                 "plannedQuantity": "Planned quantity",
                 "actualQuantity": "Produced",
                 "note": "Note",
@@ -1047,7 +1050,8 @@
             "positionsSaved": "Floor map changes saved",
             "positionSaveFailed": "Failed to save machine position",
             "positionRemoved": "Machine removed from floor map",
-            "positionRemoveFailed": "Failed to remove machine from floor map"
+            "positionRemoveFailed": "Failed to remove machine from floor map",
+            "liveStatusLoadFailed": "Failed to load machine status on the floor map"
         }
     },
     "adminPage": {
@@ -2520,12 +2524,24 @@
         "deleteError": "Failed to delete mold. Please try again.",
         "updateSuccess": "Mold updated successfully",
         "updateError": "Failed to update mold. Please try again.",
+        "moldTypes": {
+            "productsPerShot": "Products / Shot",
+            "shotsPerProduct": "Shots / Product",
+            "productsPerShotShort": "Product / Shot",
+            "shotsPerProductShort": "Shot / Product"
+        },
+        "conversionFactorHelp": {
+            "productsPerShot": "Produces {{count}} product(s) per machine shot",
+            "shotsPerProduct": "Requires {{count}} machine shot(s) to produce 1 product"
+        },
         "table": {
             "headers": {
                 "index": "No.",
                 "moldCode": "Mold Code",
                 "moldName": "Mold Name",
-                "outputPerShot": "Cavities",
+                "moldType": "Mold Type",
+                "conversionFactor": "Conversion Factor",
+                "outputPerShot": "Conversion Factor",
                 "operationType": "Operation",
                 "description": "Description",
                 "createdAt": "Created At",
@@ -2553,21 +2569,34 @@
             "fields": {
                 "moldCode": "Mold Code",
                 "moldName": "Mold Name",
-                "outputPerShot": "Number of Cavities",
+                "moldType": "Mold Type",
+                "conversionFactor": "Conversion Factor",
+                "conversionFactor_PRODUCTS_PER_SHOT": "Products / Shot",
+                "conversionFactor_SHOTS_PER_PRODUCT": "Shots / Product",
+                "outputPerShot": "Conversion Factor",
                 "operationType": "Operation",
                 "description": "Description"
             },
             "placeholders": {
                 "moldCode": "Enter mold code (e.g. KM001)",
                 "moldName": "Enter mold name",
-                "outputPerShot": "Enter number of cavities",
+                "moldType": "Select mold type",
+                "conversionFactor": "Enter conversion factor",
+                "conversionFactor_PRODUCTS_PER_SHOT": "Enter products per shot (e.g. 4)",
+                "conversionFactor_SHOTS_PER_PRODUCT": "Enter shots required per product (e.g. 3)",
+                "outputPerShot": "Enter conversion factor",
                 "operationType": "Select operation",
                 "description": "Enter mold description (optional)"
+            },
+            "helpers": {
+                "conversionFactor_PRODUCTS_PER_SHOT": "Number of finished products produced per machine shot.",
+                "conversionFactor_SHOTS_PER_PRODUCT": "Number of machine shots required to produce one finished product."
             },
             "validation": {
                 "required": "This field is required",
                 "maxLength": "Maximum length is {{max}} characters",
-                "minOutputPerShot": "Number of cavities must be at least {{min}}"
+                "minOutputPerShot": "Conversion factor must be at least {{min}}",
+                "minConversionFactor": "Conversion factor must be a whole number of at least {{min}}"
             },
             "buttons": {
                 "cancel": "Cancel",
@@ -2586,7 +2615,8 @@
             "downloadTemplate": "Download Template",
             "templateGuide": "Excel file format guidelines:",
             "guideRow13": "Rows 1 – 3: Freeform notes/title — ignored by the system.",
-            "guideRow4": "Row 4: Required headers: Mã khuôn, Tên khuôn, CAV, Loại.",
+            "guideRow4": "Row 4: Required headers: Mã khuôn, Tên khuôn, Loại khuôn (PRODUCTS_PER_SHOT / SHOTS_PER_PRODUCT), Hệ số, Loại.",
+            "guideMoldTypeNote": "Column 'Loại khuôn' must be exactly: PRODUCTS_PER_SHOT or SHOTS_PER_PRODUCT (dropdown is provided in the template).",
             "guideRow5": "Rows 5+: Consecutive data rows, do not leave empty rows in between.",
             "guideAllOrNothing": "All-or-Nothing policy: If any row fails validation, 0 molds are saved. Please fix all errors and re-upload.",
             "selectOtherFile": "Choose another file",
@@ -4774,6 +4804,14 @@
             "incident_pause": {
                 "title": "Plan paused due to incident",
                 "content": "A production plan has been paused due to a machine incident."
+            },
+            "idle_pause": {
+                "title": "Plan paused because machine is idle",
+                "content": "Production plan {1} has been paused because machine {0} is idle."
+            },
+            "offline_pause": {
+                "title": "Plan paused due to lost connection",
+                "content": "Production plan {1} has been paused because machine {0} is offline."
             }
         },
         "order": {
@@ -4813,6 +4851,9 @@
     },
     "notifications": {
         "title": "Notifications",
+        "error": "Unable to load notifications. Please try again.",
+        "retry": "Try again",
+        "markAll": "Read all",
         "empty": "No notifications",
         "markAllAsRead": "Mark as read",
         "noMore": "All notifications displayed"
@@ -4889,35 +4930,37 @@
         "error_management": "Error & Incident Management",
         "all": "All",
         "other": "Other",
-        "production_overview": "Production Overview"
+        "production_overview": "Production Overview",
+        "dashboard": "Dashboard",
+        "machine_incident": "Machine Incident"
     },
     "stepTemplates": "Step templates",
     "timeFilter": {
-        "title": "Time Filter",
-        "time": "Time",
-        "all": "All Time",
+        "title": "Time",
+        "timeRange": "Time range",
+        "quick": "Quick",
+        "custom": "Custom",
         "shifts": "Shifts",
         "allShifts": "All",
         "active": "Active",
-        "periodType": "Period Selection Mode",
-        "quickSelect": "Quick Select",
-        "presetOptions": "Preset Options",
-        "week": "By Week",
-        "month": "By Month",
-        "quarter": "By Quarter",
-        "year": "By Year",
-        "customRange": "Date Range",
+        "singleDayShiftOnlyTooltip": "Shift filtering is only supported when viewing a single day",
+        "dateRangeAllShiftsWarning": "(*) Date range: viewing all shifts by default (individual shift selection disabled).",
+        "noPresetsConfigured": "No presets configured yet.",
+        "year": "Year",
+        "week": "Week",
+        "quarter": "Quarter",
         "selectWeek": "Select week",
-        "selectMonth": "Select month",
         "selectQuarter": "Select quarter",
-        "selectYear": "Select year",
-        "selectDateRange": "Select date range",
-        "weekLabel": "Week {{week}}, {{year}}",
-        "monthLabel": "Month {{month}}/{{year}}",
-        "quarterLabel": "Q{{quarter}} {{year}}",
-        "yearLabel": "Year {{year}}",
-        "apply": "Apply",
-        "reset": "Reset"
+        "weekOption": "Week {{week}}",
+        "quarterOption": "Quarter {{quarter}}",
+        "weekRangeChip": "Week {{week}}/{{year}}: {{range}}",
+        "quarterRangeChip": "Quarter {{quarter}}/{{year}}: {{range}}",
+        "noRangeSelected": "No time range selected yet",
+        "optionalAutoFill": "(optional — auto-filled if skipped)",
+        "groupBy": "Group by",
+        "labelStyle": "Label style",
+        "labelStyleFor": "Label style for \"{{grain}}\"",
+        "selected": "Selected"
     },
     "errorManagement": {
         "title": "Error & Incident Management",
@@ -5094,33 +5137,6 @@
             "apply": "Apply"
         }
     },
-    "timeFilter": {
-        "title": "Time",
-        "timeRange": "Time range",
-        "quick": "Quick",
-        "custom": "Custom",
-        "shifts": "Shifts",
-        "allShifts": "All",
-        "active": "Active",
-        "singleDayShiftOnlyTooltip": "Shift filtering is only supported when viewing a single day",
-        "dateRangeAllShiftsWarning": "(*) Date range: viewing all shifts by default (individual shift selection disabled).",
-        "noPresetsConfigured": "No presets configured yet.",
-        "year": "Year",
-        "week": "Week",
-        "quarter": "Quarter",
-        "selectWeek": "Select week",
-        "selectQuarter": "Select quarter",
-        "weekOption": "Week {{week}}",
-        "quarterOption": "Quarter {{quarter}}",
-        "weekRangeChip": "Week {{week}}/{{year}}: {{range}}",
-        "quarterRangeChip": "Quarter {{quarter}}/{{year}}: {{range}}",
-        "noRangeSelected": "No time range selected yet",
-        "optionalAutoFill": "(optional — auto-filled if skipped)",
-        "groupBy": "Group by",
-        "labelStyle": "Label style",
-        "labelStyleFor": "Label style for \"{{grain}}\"",
-        "selected": "Selected"
-    },
     "productionOverview": {
         "title": "Production Overview",
         "header": {
@@ -5165,7 +5181,22 @@
             "vsMaxCapacity": "vs max capacity",
             "withinLimit": "Within allowable limit",
             "designBenchmark": "100% design benchmark",
-            "viewErrorAnalytics": "Click to view detailed error analytics"
+            "viewErrorAnalytics": "Click to view detailed error analytics",
+            "targetMet": "Target Met (≥85%)",
+            "improveArea": "Improvement Area (70–84%)",
+            "needImprove": "Needs Improvement (<70%)",
+            "yieldNotApplicableShift": "Not applicable when viewing a shift",
+            "noPlanYet": "No plan yet",
+            "inShift": "Inside shifts",
+            "unplanned": "Unplanned",
+            "outsideShift": "Outside shifts",
+            "inShiftHint": "Inside the shift windows, breaks included",
+            "unplannedHint": "Outside all shift windows, plus non-working days"
+        },
+        "errors": {
+            "fetchDashboard": "Failed to load production overview data",
+            "fetchMachineDetail": "Failed to load machine detail data",
+            "fetchSpaces": "Failed to load factory list"
         },
         "charts": {
             "oeeByMachine": "Machine Efficiency",
@@ -5201,7 +5232,12 @@
                 "top10LowOutput": "Top 10 Lowest Output",
                 "top10Deficit": "Top 10 Largest Deficit",
                 "top10Rate": "Top 10 Completion Rate"
-            }
+            },
+            "plannedRuntime": "Runtime inside shifts",
+            "unplannedRuntime": "Unplanned runtime",
+            "plannedWorkingTime": "Planned working time",
+            "planWithoutPlannedTime": "Plan falls on a day off",
+            "planWithoutPlannedTimeDesc": "The machine has a plan on a day without planned working time (a day off, or a day with only OT). That day's products and plan still count in the ratio."
         },
         "machineDetail": {
             "backToOverview": "Overview",
@@ -5290,5 +5326,9 @@
             "operatingNormally": "Operating normally (0h downtime)",
             "backToList": "Back to machine list"
         }
+    },
+    "pressMode": {
+        "single": "Single",
+        "automatic": "Automatic"
     }
 }

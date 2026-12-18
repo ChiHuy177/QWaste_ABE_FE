@@ -1,6 +1,5 @@
 import {
     Machine,
-    MachineCurrentShiftOverview,
     MachineFormData,
     MachineOverview,
     MachineUpdateFormData,
@@ -82,21 +81,6 @@ export class MachineService {
         return (result as PaginatedResult<Machine>)?.content ?? [];
     }
 
-    static async getAllMachinesInList(spaceId: number): Promise<Machine[]> {
-        const url = `${ENDPOINTS.MACHINE.MACHINE_LIST}?spaceId=${spaceId}`;
-
-        const response = await NetworkService.requestJson<Machine[] | PaginatedResult<Machine>>({
-            method: 'GET',
-            url,
-        });
-
-        const result = response.result;
-        if (Array.isArray(result)) {
-            return result;
-        }
-        return (result as PaginatedResult<Machine>)?.content ?? [];
-    }
-
     static async getMachineById(machineId: string): Promise<Machine> {
         const response = await NetworkService.requestJson<Machine>({
             method: 'GET',
@@ -121,23 +105,6 @@ export class MachineService {
             return result;
         }
         return (result as PaginatedResult<MachineOverview>)?.content ?? [];
-    }
-
-    static async getMachineOverviewByCurrentShift(machineId: string): Promise<MachineOverview> {
-        const response = await NetworkService.requestJson<MachineCurrentShiftOverview>({
-            method: 'GET',
-            url: ENDPOINTS.MACHINE.OVERVIEW_BY_CURRENT_SHIFT(machineId),
-        });
-
-        const overview = response.result as MachineCurrentShiftOverview;
-
-        return {
-            ...overview,
-            status: 'empty',
-            logs: [],
-            currentEnergyConsumption: 0,
-            runtimeByStatus: overview.runtimeByStatus as MachineOverview['runtimeByStatus'],
-        };
     }
 
     static async createMachine(machineData: MachineFormData): Promise<MachineFormData> {

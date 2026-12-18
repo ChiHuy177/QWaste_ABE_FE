@@ -1,8 +1,4 @@
-import {
-    WorkCalendarMonthResponse,
-    WorkCalendarDayUpdationRequest,
-    WorkCalendarAlarmResponse,
-} from '@/types/WorkCalendar';
+import { WorkCalendarMonthResponse, WorkCalendarDayUpdationRequest } from '@/types/WorkCalendar';
 import { NetworkService } from './NetworkService';
 import { ENDPOINTS } from './endpoints';
 
@@ -50,17 +46,6 @@ export class WorkCalendarService {
             url: `${ENDPOINTS.WORK_CALENDAR.RESET}?year=${year}&month=${month}`,
         });
         return response.result as WorkCalendarMonthResponse;
-    }
-
-    /**
-     * Check if work calendar alarm modal should be displayed.
-     */
-    static async checkAlarm(): Promise<WorkCalendarAlarmResponse> {
-        const response = await NetworkService.requestJson<WorkCalendarAlarmResponse>({
-            method: 'GET',
-            url: ENDPOINTS.WORK_CALENDAR.CHECK_ALARM,
-        });
-        return response.result as WorkCalendarAlarmResponse;
     }
 
     /**

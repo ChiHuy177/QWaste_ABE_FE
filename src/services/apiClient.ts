@@ -2,13 +2,14 @@
 
 import axios, { AxiosError, AxiosInstance, InternalAxiosRequestConfig } from 'axios';
 import { getApiErrorMessage, getErrorStatus } from '@/utils/apiError';
+import { ENDPOINTS } from './endpoints';
 
 interface CustomAxiosRequestConfig extends InternalAxiosRequestConfig {
     _retry?: boolean;
     skipAuthHandling?: boolean;
 }
 
-export const REFRESH_TOKEN_URL = '/api/authentication/v1/refresh';
+export const REFRESH_TOKEN_URL = ENDPOINTS.AUTH.REFRESH;
 
 const apiClient: AxiosInstance = axios.create({
     baseURL: '/qwaste',
