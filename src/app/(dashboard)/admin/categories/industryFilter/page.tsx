@@ -15,10 +15,11 @@ import {
     ShiftBreaksContent,
 } from '@/features/dashboard/categories/industryFilter';
 import { EntityFormModal } from '@/components/shared/FormModal';
+import ShiftOverlapModal from '@/components/shared/ShiftOverlapModal';
+import { ShiftOverlapError } from '@/types/ShiftOverlap';
+import { getShiftOverlapError } from '@/utils/shiftOverlap';
 import { SearchInput } from '@/components/shared/SearchInput';
-import AdvancedFilterPanel, {
-    FilterField,
-} from '@/components/shared/filters/AdvancedFilterPanel';
+import AdvancedFilterPanel, { FilterField } from '@/components/shared/filters/AdvancedFilterPanel';
 import { Can, useAbility } from '@/contexts/AbilityContext';
 import { usePermissionCheck } from '@/hooks/usePermissionCheck';
 import { useApiErrorHandler } from '@/hooks/useApiErrorHandler';
@@ -53,6 +54,8 @@ const IndustryFilterListPage = () => {
         loading: boolean;
         data: IndustryFilter | null;
     }>({ open: false, loading: false, data: null });
+
+    const [shiftOverlapError, setShiftOverlapError] = useState<ShiftOverlapError | null>(null);
 
     const hasShiftBreak = viewModalState.data?.category === 'SHIFT';
 
@@ -235,6 +238,11 @@ const IndustryFilterListPage = () => {
             }
             fetchIndustryFilterData();
         } catch (error) {
+            const overlapError = getShiftOverlapError(error);
+            if (overlapError) {
+                setShiftOverlapError(overlapError);
+                throw error;
+            }
             console.error('Error submitting industry filter:', error);
             handleError(error, {
                 fallbackKey:
@@ -590,6 +598,11 @@ const IndustryFilterListPage = () => {
                         <ShiftBreaksContent filter={modalState.data} t={t} />
                     ) : null
                 }
+            />
+
+            <ShiftOverlapModal
+                error={shiftOverlapError}
+                onClose={() => setShiftOverlapError(null)}
             />
         </div>
     );

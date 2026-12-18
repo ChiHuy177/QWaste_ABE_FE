@@ -363,6 +363,14 @@
             "alt": "Logo"
         }
     },
+    "shiftOverlap": {
+        "title": "Ca bị chồng giờ",
+        "conflictingShift": "Ca bị chồng",
+        "date": "Ngày",
+        "shift": "Ca",
+        "shiftEndsAt": "Kết thúc lúc",
+        "nextDayStartsAt": "Ngày sau bắt đầu lúc"
+    },
     "workCalendar": {
         "header": {
             "title": "Lịch Làm Việc",
