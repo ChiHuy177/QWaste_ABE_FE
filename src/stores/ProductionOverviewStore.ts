@@ -399,7 +399,7 @@ export const productionOverviewActions = {
                     const plannedQty = kpis.production?.plannedQuantity ?? null;
                     const prodRatio = kpis.production?.productionRatioPercentage ?? null;
 
-                    const oeeVal = totalEff != null ? Number(totalEff.toFixed(1)) : 0;
+                    const oeeVal = totalEff != null ? Number(totalEff.toFixed(1)) : null;
                     const yieldVal = prodRatio != null ? Number(prodRatio.toFixed(1)) : null;
                     const actualCap =
                         runtimeHoursVal > 0 ? Math.round(actualQty / runtimeHoursVal) : 0;
@@ -408,8 +408,9 @@ export const productionOverviewActions = {
                         oee: {
                             current: oeeVal,
                             target: 85.0,
-                            yesterdayDiff: effDelta != null ? Number(effDelta.toFixed(1)) : 0,
+                            yesterdayDiff: effDelta != null ? Number(effDelta.toFixed(1)) : null,
                             statusTag: '',
+                            noPlannedWorkingTime: kpis.efficiency != null && totalEff === null,
                         },
                         maxCapacity: {
                             current: 0,
