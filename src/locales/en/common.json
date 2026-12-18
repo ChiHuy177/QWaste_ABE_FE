@@ -5181,7 +5181,22 @@
             "vsMaxCapacity": "vs max capacity",
             "withinLimit": "Within allowable limit",
             "designBenchmark": "100% design benchmark",
-            "viewErrorAnalytics": "Click to view detailed error analytics"
+            "viewErrorAnalytics": "Click to view detailed error analytics",
+            "targetMet": "Target Met (≥85%)",
+            "improveArea": "Improvement Area (70–84%)",
+            "needImprove": "Needs Improvement (<70%)",
+            "yieldNotApplicableShift": "Not applicable when viewing a shift",
+            "noPlanYet": "No plan yet",
+            "inShift": "Inside shifts",
+            "unplanned": "Unplanned",
+            "outsideShift": "Outside shifts",
+            "inShiftHint": "Inside the shift windows, breaks included",
+            "unplannedHint": "Outside all shift windows, plus non-working days"
+        },
+        "errors": {
+            "fetchDashboard": "Failed to load production overview data",
+            "fetchMachineDetail": "Failed to load machine detail data",
+            "fetchSpaces": "Failed to load factory list"
         },
         "charts": {
             "oeeByMachine": "Machine Efficiency",
@@ -5217,7 +5232,12 @@
                 "top10LowOutput": "Top 10 Lowest Output",
                 "top10Deficit": "Top 10 Largest Deficit",
                 "top10Rate": "Top 10 Completion Rate"
-            }
+            },
+            "plannedRuntime": "Runtime inside shifts",
+            "unplannedRuntime": "Unplanned runtime",
+            "plannedWorkingTime": "Planned working time",
+            "planWithoutPlannedTime": "Plan falls on a day off",
+            "planWithoutPlannedTimeDesc": "The machine has a plan on a day without planned working time (a day off, or a day with only OT). That day's products and plan still count in the ratio."
         },
         "machineDetail": {
             "backToOverview": "Overview",

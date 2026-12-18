@@ -68,7 +68,14 @@ const ProductionOverviewPage: React.FC = () => {
         isLoadingMachineKpis,
         isErrorModalOpen,
         isExporting,
+        error,
     } = useAppSelector((state) => state.productionOverview);
+
+    useEffect(() => {
+        if (!error) return;
+        toast.error(i18n.exists(error) ? t(error) : error);
+        dispatch(productionOverviewActions.setError(null));
+    }, [error, dispatch, i18n, t]);
 
     // Initial data fetch on mount: spaces & industry filters
     useEffect(() => {
@@ -99,9 +106,7 @@ const ProductionOverviewPage: React.FC = () => {
 
     const groupedTimePeriodOptions = useMemo(
         () => ({
-            SHIFT: timePeriodOptions.filter(
-                (option) => option.category === 'SHIFT' || option.category === 'OT'
-            ),
+            SHIFT: timePeriodOptions.filter((option) => option.category === 'SHIFT'),
             PERIOD: timePeriodOptions.filter((option) => option.category === 'PERIOD'),
         }),
         [timePeriodOptions]
@@ -393,9 +398,16 @@ const ProductionOverviewPage: React.FC = () => {
         dispatch(productionOverviewActions.backToOverview());
     }, [dispatch]);
 
+    const canViewDowntimeIncidents = checkPermission('view', 'machine_incident', {
+        showError: false,
+    });
+
     const handleOpenErrorModal = useCallback(() => {
+        if (!canViewDowntimeIncidents) return;
         dispatch(productionOverviewActions.setIsErrorModalOpen(true));
-    }, [dispatch]);
+    }, [dispatch, canViewDowntimeIncidents]);
+
+    const downtimeClickHandler = canViewDowntimeIncidents ? handleOpenErrorModal : undefined;
 
     const handleCloseErrorModal = useCallback(() => {
         dispatch(productionOverviewActions.setIsErrorModalOpen(false));
@@ -511,7 +523,7 @@ const ProductionOverviewPage: React.FC = () => {
                         subtitle={activeFilterLabel}
                         onSelectMachine={handleSelectMachine}
                         onBack={handleBackToOverview}
-                        onDowntimeClick={handleOpenErrorModal}
+                        onDowntimeClick={downtimeClickHandler}
                     />
                 ) : (
                     /* Plant Overview View */
@@ -519,7 +531,7 @@ const ProductionOverviewPage: React.FC = () => {
                         {/* 1. Top KPI Summary Cards (Plant-wide with live API data) */}
                         <KpiCardsSection
                             data={currentKpiData}
-                            onDowntimeClick={handleOpenErrorModal}
+                            onDowntimeClick={downtimeClickHandler}
                         />
 
                         {/* 2. Middle Row: Machine Efficiency (50%) & Machine Plan vs Actual (50%) */}
@@ -540,28 +552,32 @@ const ProductionOverviewPage: React.FC = () => {
                         </Row>
 
                         {/* 3. Bottom Row: Product Plan vs Actual (100% Full Width) */}
-                        <Row>
-                            <Col span={24}>
-                                <ProductPlanVsActualChartCard
-                                    data={currentProductProduction}
-                                    subtitle={activeFilterLabel}
-                                />
-                            </Col>
-                        </Row>
+                        {currentShiftId == null && (
+                            <Row>
+                                <Col span={24}>
+                                    <ProductPlanVsActualChartCard
+                                        data={currentProductProduction}
+                                        subtitle={activeFilterLabel}
+                                    />
+                                </Col>
+                            </Row>
+                        )}
                     </>
                 )}
             </Spin>
-            <ErrorAnalyticsModal
-                isOpen={isErrorModalOpen}
-                onClose={handleCloseErrorModal}
-                spaceId={selectedFactoryId}
-                spaces={spaces}
-                filterId={selectedTimePeriod}
-                startDate={startDate}
-                endDate={endDate}
-                isDateRange={isCustomRangeMode}
-                restrictToMachineIds={restrictMachineIds}
-            />
+            {canViewDowntimeIncidents && (
+                <ErrorAnalyticsModal
+                    isOpen={isErrorModalOpen}
+                    onClose={handleCloseErrorModal}
+                    spaceId={selectedFactoryId}
+                    spaces={spaces}
+                    filterId={selectedTimePeriod}
+                    startDate={startDate}
+                    endDate={endDate}
+                    isDateRange={isCustomRangeMode}
+                    restrictToMachineIds={restrictMachineIds}
+                />
+            )}
         </div>
     );
 };

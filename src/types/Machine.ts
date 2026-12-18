@@ -180,4 +180,6 @@ export interface MachineWithStatusLogsSummary {
         OPEN_DOOR?: number;
         WARNING?: number;
     };
+    plannedRuntimeByStatus?: Record<string, number>;
+    unplannedRuntimeByStatus?: Record<string, number>;
 }

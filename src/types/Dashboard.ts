@@ -5,15 +5,21 @@ export interface DashboardEfficiencyResponse {
 
 export interface DashboardDowntimeResponse {
     totalDowntimeSeconds: number;
+    plannedDowntimeSeconds: number;
+    unplannedDowntimeSeconds: number;
 }
 
 export interface DashboardRuntimeResponse {
     totalRuntimeSeconds: number;
+    plannedRuntimeSeconds: number;
+    unplannedRuntimeSeconds: number;
 }
 
 export interface DashboardProductionResponse {
     actualQuantity: number;
-    plannedQuantity: number;
+    inShiftActualQuantity: number;
+    outsideShiftActualQuantity: number;
+    plannedQuantity: number | null;
     productionRatioPercentage: number | null;
 }
 
@@ -43,14 +49,21 @@ export interface DashboardMachineEfficiencyResponse {
     machineName: string;
     machineCode: string | null;
     efficiencyPercentage: number | null;
+    plannedRuntimeSeconds?: number;
+    unplannedRuntimeSeconds?: number;
+    plannedWorkingSeconds?: number;
 }
 
 export interface DashboardMachineProductionResponse {
     machineId: string;
     machineName: string;
     machineCode: string | null;
-    plannedQuantity: number;
+    plannedQuantity: number | null;
     actualQuantity: number;
+    inShiftActualQuantity?: number;
+    outsideShiftActualQuantity?: number;
+    productionRatioPercentage?: number | null;
+    planWithoutPlannedTime?: boolean;
 }
 
 export interface DashboardItemProductionResponse {
@@ -169,6 +182,8 @@ export interface DashboardMachineDowntimeSummaryResponse {
     machineName: string;
     machineCode: string | null;
     downtimeSeconds: number;
+    plannedDowntimeSeconds: number;
+    unplannedDowntimeSeconds: number;
 }
 
 export interface DashboardMachineProductionSummaryResponse {
@@ -176,7 +191,9 @@ export interface DashboardMachineProductionSummaryResponse {
     machineName: string;
     machineCode: string | null;
     actualQuantity: number;
-    plannedQuantity: number;
+    inShiftActualQuantity: number;
+    outsideShiftActualQuantity: number;
+    plannedQuantity: number | null;
     productionRatioPercentage: number | null;
 }
 
@@ -185,6 +202,8 @@ export interface DashboardMachineRuntimeSummaryResponse {
     machineName: string;
     machineCode: string | null;
     runtimeSeconds: number;
+    plannedRuntimeSeconds: number;
+    unplannedRuntimeSeconds: number;
 }
 
 export interface SingleMachineKpiSummaryState {
