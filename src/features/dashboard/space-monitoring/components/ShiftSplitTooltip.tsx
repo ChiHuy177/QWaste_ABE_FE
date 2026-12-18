@@ -9,10 +9,16 @@ import { formatSeconds } from '@/utils/spaceStatsUtils';
 interface ShiftSplitTooltipProps {
     stats: SpaceComputedStats;
     statusKeys?: (keyof SpaceStatusSeconds)[];
+    summary?: string;
     children: React.ReactElement;
 }
 
-const ShiftSplitTooltip: React.FC<ShiftSplitTooltipProps> = ({ stats, statusKeys, children }) => {
+const ShiftSplitTooltip: React.FC<ShiftSplitTooltipProps> = ({
+    stats,
+    statusKeys,
+    summary,
+    children,
+}) => {
     const { t } = useTranslation();
 
     if (!stats.hasShiftSplit || !statusKeys) return children;
@@ -24,12 +30,13 @@ const ShiftSplitTooltip: React.FC<ShiftSplitTooltipProps> = ({ stats, statusKeys
         <Tooltip
             title={
                 <Flex vertical>
+                    {summary && <strong>{summary}</strong>}
                     <span>
-                        {t('factoryOverview.stats.inShift')}:{' '}
+                        {t('productionOverview.kpi.inShift')}:{' '}
                         {formatSeconds(sumSeconds(stats.inShiftSeconds))}
                     </span>
                     <span>
-                        {t('factoryOverview.stats.outsideShift')}:{' '}
+                        {t('productionOverview.kpi.unplanned')}:{' '}
                         {formatSeconds(sumSeconds(stats.outsideShiftSeconds))}
                     </span>
                 </Flex>

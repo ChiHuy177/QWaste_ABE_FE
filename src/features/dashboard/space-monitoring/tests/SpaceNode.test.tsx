@@ -163,4 +163,49 @@ describe('SpaceNode Component', () => {
         expect(screen.getByText('Line Test')).toBeInTheDocument();
         expect(screen.getByTestId('machine-card-grid')).toBeInTheDocument();
     });
+
+    describe('phần tách trong ca / phát sinh ở header khu vực', () => {
+        const splitSpace: SpaceOverview = {
+            ...mockSpaceDepth0,
+            machineChildren: [
+                {
+                    machineId: 'M1',
+                    machineName: 'Machine 1',
+                    currentStatus: 'RUNTIME',
+                    runtimeByStatus: { RUNTIME: 10800 },
+                    plannedRuntimeByStatus: { RUNTIME: 7200 },
+                    unplannedRuntimeByStatus: { RUNTIME: 3600 },
+                } as unknown as SpaceOverview['machineChildren'][number],
+            ],
+        };
+
+        const renderSplit = (showShiftSplit?: boolean) =>
+            render(
+                <SpaceNode
+                    space={splitSpace}
+                    depth={0}
+                    expandedSpaces={expandedSpaces}
+                    onToggle={mockOnToggle}
+                    onMachineClick={mockOnMachineClick}
+                    showShiftSplit={showShiftSplit}
+                />
+            );
+
+        it('tooltip có dòng tổng kèm phần trong ca và phát sinh', async () => {
+            renderSplit();
+
+            fireEvent.mouseOver(screen.getByText('3h'));
+
+            const tooltip = await screen.findByRole('tooltip');
+            expect(tooltip).toHaveTextContent(': 3h');
+            expect(tooltip).toHaveTextContent('productionOverview.kpi.inShift: 2h');
+            expect(tooltip).toHaveTextContent('productionOverview.kpi.unplanned: 1h');
+        });
+
+        it('đang lọc theo ca thì không có tooltip tách, giá trị vẫn xem được qua title', () => {
+            renderSplit(false);
+
+            expect(screen.getByText('3h')).toHaveAttribute('title', '3h');
+        });
+    });
 });

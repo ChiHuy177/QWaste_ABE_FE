@@ -10,12 +10,13 @@ import {
 } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import { SpaceStatusSeconds } from '@/types/Space';
+import { formatSeconds } from '@/utils/spaceStatsUtils';
 
 interface FactoryStatsCardsProps {
     energyConsumption: number;
-    totalRunTime: number;
-    totalStopTime: number;
-    totalErrorTime: number;
+    totalRunSeconds: number;
+    totalStopSeconds: number;
+    totalErrorSeconds: number;
     shiftSplit?: {
         inShift: SpaceStatusSeconds;
         outsideShift: SpaceStatusSeconds;
@@ -45,9 +46,9 @@ const formatFullEnergy = (value: number): string =>
 
 const FactoryStatsCards: React.FC<FactoryStatsCardsProps> = ({
     energyConsumption,
-    totalRunTime,
-    totalStopTime,
-    totalErrorTime,
+    totalRunSeconds,
+    totalStopSeconds,
+    totalErrorSeconds,
     shiftSplit,
 }) => {
     const { t } = useTranslation();
@@ -55,31 +56,20 @@ const FactoryStatsCards: React.FC<FactoryStatsCardsProps> = ({
     const { token } = theme.useToken();
     const isMobile = !screens.md;
 
-    // Format decimal hours to "Xh Ym" format
-    const formatHoursToHoursMinutes = (decimalHours: number): string => {
-        const hours = Math.floor(decimalHours);
-        const minutes = Math.round((decimalHours - hours) * 60);
-
-        if (hours === 0 && minutes === 0) return '0h';
-        if (minutes === 0) return `${hours}h`;
-        if (hours === 0) return `${minutes}m`;
-        return `${hours}h${minutes}m`;
-    };
-
     const buildSplit = (statusKey: keyof SpaceStatusSeconds): StatSplitPart[] | undefined =>
         shiftSplit
             ? [
                   {
                       key: 'inShift',
-                      label: t('factoryOverview.stats.inShift'),
-                      hint: t('factoryOverview.stats.inShiftHint'),
-                      value: formatHoursToHoursMinutes(shiftSplit.inShift[statusKey] / 3600),
+                      label: t('productionOverview.kpi.inShift'),
+                      hint: t('productionOverview.kpi.inShiftHint'),
+                      value: formatSeconds(shiftSplit.inShift[statusKey]),
                   },
                   {
                       key: 'outsideShift',
-                      label: t('factoryOverview.stats.outsideShift'),
-                      hint: t('factoryOverview.stats.outsideShiftHint'),
-                      value: formatHoursToHoursMinutes(shiftSplit.outsideShift[statusKey] / 3600),
+                      label: t('productionOverview.kpi.unplanned'),
+                      hint: t('productionOverview.kpi.unplannedHint'),
+                      value: formatSeconds(shiftSplit.outsideShift[statusKey]),
                   },
               ]
             : undefined;
@@ -105,8 +95,8 @@ const FactoryStatsCards: React.FC<FactoryStatsCardsProps> = ({
         },
         {
             label: t('factoryOverview.stats.totalRunTime'),
-            value: formatHoursToHoursMinutes(totalRunTime),
-            fullValue: formatHoursToHoursMinutes(totalRunTime),
+            value: formatSeconds(totalRunSeconds),
+            fullValue: formatSeconds(totalRunSeconds),
             split: buildSplit('runtime'),
             icon: ClockCircleOutlined,
             color: token.colorSuccess,
@@ -115,8 +105,8 @@ const FactoryStatsCards: React.FC<FactoryStatsCardsProps> = ({
         },
         {
             label: t('factoryOverview.stats.totalStopTime'),
-            value: formatHoursToHoursMinutes(totalStopTime),
-            fullValue: formatHoursToHoursMinutes(totalStopTime),
+            value: formatSeconds(totalStopSeconds),
+            fullValue: formatSeconds(totalStopSeconds),
             split: buildSplit('idle'),
             icon: PauseCircleOutlined,
             color: token.colorWarning,
@@ -125,8 +115,8 @@ const FactoryStatsCards: React.FC<FactoryStatsCardsProps> = ({
         },
         {
             label: t('factoryOverview.stats.totalErrorTime'),
-            value: formatHoursToHoursMinutes(totalErrorTime),
-            fullValue: formatHoursToHoursMinutes(totalErrorTime),
+            value: formatSeconds(totalErrorSeconds),
+            fullValue: formatSeconds(totalErrorSeconds),
             split: buildSplit('error'),
             icon: CloseCircleOutlined,
             color: token.colorError,

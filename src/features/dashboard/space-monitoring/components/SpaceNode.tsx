@@ -31,6 +31,7 @@ interface SpaceNodeProps {
     onMachineClick: (machine: MachineWithStatusLogsSummary, e: React.MouseEvent) => void;
     viewFilter?: ViewFilter;
     isLastSibling?: boolean;
+    showShiftSplit?: boolean;
 }
 
 const sectionLabelStyle = (colorTextTertiary: string): React.CSSProperties => ({
@@ -49,6 +50,7 @@ const SpaceNode: React.FC<SpaceNodeProps> = ({
     onMachineClick,
     viewFilter = 'all',
     isLastSibling: _isLastSibling = false,
+    showShiftSplit = true,
 }) => {
     const { token } = theme.useToken();
     const { resolvedTheme } = useTheme();
@@ -57,7 +59,10 @@ const SpaceNode: React.FC<SpaceNodeProps> = ({
     const screens = Grid.useBreakpoint();
     const isExpanded = expandedSpaces.has(space.spaceId);
 
-    const stats = useMemo(() => computeSpaceStats(space), [space]);
+    const stats = useMemo(() => {
+        const computed = computeSpaceStats(space);
+        return showShiftSplit ? computed : { ...computed, hasShiftSplit: false };
+    }, [space, showShiftSplit]);
 
     const mobileScales = [
         null,
@@ -254,6 +259,7 @@ const SpaceNode: React.FC<SpaceNodeProps> = ({
                                     key={item.key}
                                     stats={stats}
                                     statusKeys={item.splitKeys}
+                                    summary={`${item.label}: ${item.value}`}
                                 >
                                     <Flex align="center" gap={8}>
                                         <div
@@ -356,6 +362,7 @@ const SpaceNode: React.FC<SpaceNodeProps> = ({
                                             onMachineClick={onMachineClick}
                                             viewFilter={viewFilter}
                                             isLastSibling={index === space.children.length - 1}
+                                            showShiftSplit={showShiftSplit}
                                         />
                                     ))}
                                 </div>
@@ -401,31 +408,31 @@ const SpaceNode: React.FC<SpaceNodeProps> = ({
 
     const depthBackgrounds = isDark
         ? [
-              '#282828',
-              '#2C2D30',
-              '#303237',
-              '#34373E',
-              '#383C45',
-              '#3C414C',
-              '#404653',
-              '#444B5A',
-              '#485061',
-              '#4C5568',
-              '#505A6F',
-          ]
+            '#282828',
+            '#2C2D30',
+            '#303237',
+            '#34373E',
+            '#383C45',
+            '#3C414C',
+            '#404653',
+            '#444B5A',
+            '#485061',
+            '#4C5568',
+            '#505A6F',
+        ]
         : [
-              '#FFFFFF',
-              '#F7F8FA',
-              '#F0F2F5',
-              '#E9ECF0',
-              '#E2E6EB',
-              '#DBE0E6',
-              '#D4DAE1',
-              '#CDD4DC',
-              '#C6CED7',
-              '#BFC8D2',
-              '#B8C2CD',
-          ];
+            '#FFFFFF',
+            '#F7F8FA',
+            '#F0F2F5',
+            '#E9ECF0',
+            '#E2E6EB',
+            '#DBE0E6',
+            '#D4DAE1',
+            '#CDD4DC',
+            '#C6CED7',
+            '#BFC8D2',
+            '#B8C2CD',
+        ];
     const rowBg = depthBackgrounds[Math.min(depth, 10)];
     const rowHoverBg = isDark ? 'rgba(61, 125, 210, 0.16)' : token.colorPrimaryBg;
     const levelBadgeBg = isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.08)';
@@ -610,6 +617,7 @@ const SpaceNode: React.FC<SpaceNodeProps> = ({
                             onMachineClick={onMachineClick}
                             viewFilter={viewFilter}
                             isLastSibling={index === space.children.length - 1}
+                            showShiftSplit={showShiftSplit}
                         />
                     ))}
                 </div>
