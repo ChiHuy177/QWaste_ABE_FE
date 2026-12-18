@@ -1,5 +1,6 @@
 import { TFunction } from 'i18next';
 import { FormFieldConfig } from '@/components/shared/FormModal/types';
+import { ShiftPatternForPicking } from '@/types/ShiftPattern';
 
 const VALIDATION_CONFIG = Object.freeze({
     DISPLAY_NAME_EN: { min: 2, max: 100, required: true },
@@ -11,9 +12,53 @@ const VALIDATION_CONFIG = Object.freeze({
 
 export const getIndustryFilterFormFields = (
     t: TFunction,
-    mode: 'create' | 'edit'
+    mode: 'create' | 'edit',
+    shiftPatterns: ShiftPatternForPicking[] = [],
+    shiftPatternsLoading = false
 ): FormFieldConfig[] => {
+    const createOnlyFields: FormFieldConfig[] = [
+        {
+            name: 'category',
+            label: t('industryFilterManagement.table.headers.category'),
+            type: 'select',
+            required: true,
+            defaultValue: 'SHIFT',
+            options: [
+                { value: 'SHIFT', label: t('industryFilterManagement.categories.shift') },
+                { value: 'OT', label: t('industryFilterManagement.categories.ot') },
+            ],
+            rules: [
+                {
+                    required: true,
+                    message: t('industryFilterManagement.form.validation.required'),
+                },
+            ],
+            span: { xs: 24, sm: 12 },
+        },
+        {
+            name: 'shiftPatternId',
+            label: t('workCalendar.modal.shiftPatternLabel'),
+            type: 'select',
+            placeholder: t('workCalendar.modal.selectPatternPlaceholder'),
+            required: true,
+            loading: shiftPatternsLoading,
+            options: shiftPatterns.map((pattern) => ({
+                value: pattern.patternId,
+                label: pattern.patternName,
+            })),
+            rules: [
+                {
+                    required: true,
+                    message: t('industryFilterManagement.form.validation.required'),
+                },
+            ],
+            span: { xs: 24, sm: 12 },
+        },
+    ];
+
     return [
+        ...(mode === 'create' ? createOnlyFields : []),
+
         // Display Name (English)
         {
             name: 'displayNameEn',

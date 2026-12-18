@@ -4398,6 +4398,7 @@
         },
         "categories": {
             "shift": "SHIFT",
+            "ot": "OT",
             "period": "PERIOD"
         },
         "shiftBreaks": {

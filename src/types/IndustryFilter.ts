@@ -33,6 +33,11 @@ export interface IndustryFilterFormData {
     sortOrder?: number;
 }
 
+export interface IndustryFilterCreateData extends IndustryFilterFormData {
+    category: Exclude<IndustryFilterCategory, 'PERIOD'>;
+    shiftPatternId: number;
+}
+
 export interface IndustryFilterUpdateData extends IndustryFilterFormData {
     filterId: number;
 }
