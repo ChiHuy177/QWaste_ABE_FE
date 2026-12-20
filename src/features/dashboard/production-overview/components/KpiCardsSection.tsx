@@ -171,7 +171,11 @@ export const KpiCardsSection: React.FC<KpiCardsSectionProps> = React.memo(
 
         const oeeValue = data.oee.current;
         const statusLevel: KpiStatusLevel =
-            oeeValue >= data.oee.target ? 'success' : oeeValue >= 70 ? 'warning' : 'error';
+            oeeValue !== null && oeeValue >= data.oee.target
+                ? 'success'
+                : oeeValue !== null && oeeValue >= 70
+                  ? 'warning'
+                  : 'error';
 
         const planTarget = data.actualProduction.target;
         const yieldValue = data.yieldRate.current;
@@ -217,6 +221,11 @@ export const KpiCardsSection: React.FC<KpiCardsSectionProps> = React.memo(
                         }
                         targetLabel={t('productionOverview.kpi.target', 'Mục tiêu')}
                         value={oeeValue}
+                        emptyReason={
+                            data.oee.noPlannedWorkingTime
+                                ? t('productionOverview.kpi.noPlannedWorkingTime')
+                                : undefined
+                        }
                         valueSuffix={t('productionOverview.kpi.vsYesterday')}
                         delta={data.oee.yesterdayDiff}
                         target={data.oee.target}

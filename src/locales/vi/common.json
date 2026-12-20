@@ -5240,6 +5240,7 @@
             "needImprove": "Cần cải thiện (<70%)",
             "yieldNotApplicableShift": "Không áp dụng khi xem theo ca",
             "noPlanYet": "Chưa có kế hoạch",
+            "noPlannedWorkingTime": "Không có giờ làm việc kế hoạch",
             "inShift": "Trong ca",
             "unplanned": "Phát sinh",
             "outsideShift": "Ngoài ca",
