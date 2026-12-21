@@ -64,10 +64,16 @@ const createOverview = (inShift: number, outside: number) => ({
             plannedRuntimeByStatus: { RUNTIME: inShift },
             unplannedRuntimeByStatus: outside ? { RUNTIME: outside } : {},
         },
+        { machineId: 'm2', currentStatus: 'RUNTIME', runtimeByStatus: {} },
     ],
 });
 
 const readCards = () => JSON.parse(screen.getByTestId('cards').textContent ?? '{}');
+
+const advance = (ms: number) =>
+    act(async () => {
+        await jest.advanceTimersByTimeAsync(ms);
+    });
 
 const renderPage = async (periodFilterId = 10, shiftFilterId: number | null = null) => {
     const store = configureStore({ reducer: { factoryOverview: reducer } });
@@ -78,9 +84,20 @@ const renderPage = async (periodFilterId = 10, shiftFilterId: number | null = nu
             <SpaceMonitoringPage />
         </Provider>
     );
-    await act(async () => {
-        await jest.advanceTimersByTimeAsync(0);
-    });
+    await advance(0);
+};
+
+const sendStatus = (machineId: string, data: Record<string, unknown>) => {
+    const call = mockSubscribe.mock.calls.find(
+        ([topic]) => topic === `/topic/machines/status/${machineId}`
+    );
+    call![1]({ type: 'DATA', payload: { machineId, data } });
+};
+
+const backfillFrame = {
+    newStatus: 'ERROR',
+    newStatusStartTime: '2026-12-17T09:50:00',
+    previousLog: null,
 };
 
 describe('Trang giám sát khu vực - phần trong ca và phát sinh', () => {
@@ -121,5 +138,63 @@ describe('Trang giám sát khu vực - phần trong ca và phát sinh', () => {
         await renderPage(20);
 
         expect(readCards().split).toBeNull();
+    });
+
+    it('bản tin không có previousLog thì đổi trạng thái và tải lại theo bộ lọc đang chọn', async () => {
+        await renderPage(10, 20);
+        const updateSpaceData = jest.spyOn(factoryOverviewActions, 'updateSpaceData');
+        mockGetSpaceOverview.mockClear().mockResolvedValue(createOverview(5000, 0));
+
+        sendStatus('m1', backfillFrame);
+        await advance(300);
+
+        expect(updateSpaceData.mock.calls[0][0].machineChildren[0]).toMatchObject({
+            currentStatus: 'ERROR',
+            currentStatusStartTime: '2026-12-17T09:50:00',
+        });
+        updateSpaceData.mockRestore();
+        expect(mockGetSpaceOverview).toHaveBeenCalledTimes(1);
+        expect(mockGetSpaceOverview).toHaveBeenCalledWith(1, 10, 20);
+        expect(readCards().total).toBe(5000);
+    });
+
+    it('nhiều máy nhận bản tin gửi bù cùng lúc chỉ tải lại một lần', async () => {
+        await renderPage();
+        mockGetSpaceOverview.mockClear();
+
+        sendStatus('m1', backfillFrame);
+        sendStatus('m2', backfillFrame);
+        await advance(5000);
+
+        expect(mockGetSpaceOverview).toHaveBeenCalledTimes(1);
+    });
+
+    it('bản tin realtime có previousLog vẫn cộng dồn và không tải lại', async () => {
+        await renderPage();
+        mockGetSpaceOverview.mockClear();
+
+        sendStatus('m1', {
+            newStatus: 'IDLE',
+            newStatusStartTime: '2026-12-17T10:01:00',
+            previousLog: {
+                startTime: '2026-12-17T10:00:00',
+                endTime: '2026-12-17T10:01:00',
+                logStatus: 'RUNTIME',
+            },
+        });
+        await advance(5000);
+
+        expect(readCards().total).toBe(10860);
+        expect(mockGetSpaceOverview).not.toHaveBeenCalled();
+    });
+
+    it('bản tin chỉ đổi chế độ máy thì không tải lại', async () => {
+        await renderPage();
+        mockGetSpaceOverview.mockClear();
+
+        sendStatus('m1', { newStatus: null, previousLog: null, mode: 'AUTO' });
+        await advance(5000);
+
+        expect(mockGetSpaceOverview).not.toHaveBeenCalled();
     });
 });

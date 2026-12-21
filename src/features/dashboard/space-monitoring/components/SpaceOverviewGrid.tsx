@@ -14,6 +14,16 @@ import { collectAllMachines } from '@/utils/spaceStatsUtils';
 
 const { Text } = Typography;
 
+const convertRuntimeToLogs = (runtimeByStatus: Record<string, number> | undefined) => {
+    if (!runtimeByStatus) return [];
+    return Object.entries(runtimeByStatus)
+        .filter(([, time]) => time > 0)
+        .map(([status, time]) => ({
+            logStatus: status as 'RUNTIME' | 'IDLE' | 'ERROR' | 'OFFLINE' | 'COMPLETE' | 'UNKNOWN',
+            totalLogStateTime: time,
+        }));
+};
+
 interface SpaceOverviewGridProps {
     spaceData: SpaceOverview | null;
     expandedSpaces: Set<number>;
@@ -54,22 +64,6 @@ const SpaceOverviewGrid: React.FC<SpaceOverviewGridProps> = ({
                 }
             };
 
-            const convertRuntimeToLogs = (runtimeByStatus: Record<string, number> | undefined) => {
-                if (!runtimeByStatus) return [];
-                return Object.entries(runtimeByStatus)
-                    .filter(([, time]) => time > 0)
-                    .map(([status, time]) => ({
-                        logStatus: status as
-                            | 'RUNTIME'
-                            | 'IDLE'
-                            | 'ERROR'
-                            | 'OFFLINE'
-                            | 'COMPLETE'
-                            | 'UNKNOWN',
-                        totalLogStateTime: time,
-                    }));
-            };
-
             const machineOverview: MachineOverview = {
                 machineId: machine.machineId,
                 machineName: machine.machineName,
@@ -107,6 +101,8 @@ const SpaceOverviewGrid: React.FC<SpaceOverviewGridProps> = ({
             currentStatus: liveMachine.currentStatus,
             mode: liveMachine.mode,
             totalProductions: liveMachine.totalProductions,
+            runtimeByStatus: liveMachine.runtimeByStatus,
+            logs: convertRuntimeToLogs(liveMachine.runtimeByStatus),
         };
     }, [selectedMachine, spaceData]);
 

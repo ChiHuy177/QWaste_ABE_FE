@@ -116,6 +116,8 @@ const SpaceMonitoringPage: React.FC = () => {
     const hasWsConnectedRef = useRef(false);
     const updateTimerRef = useRef<NodeJS.Timeout | null>(null);
     const firstUpdateTimeRef = useRef<number | null>(null);
+    const needsOverviewReloadRef = useRef(false);
+    const reloadOverviewRef = useRef<() => void>(() => {});
     const MAX_BATCH_DELAY = 200;
 
     usePageTitle(t('permissionSubjects.space_monitoring'));
@@ -205,6 +207,40 @@ const SpaceMonitoringPage: React.FC = () => {
 
     const activeFactoryId = selectedFactoryId ?? selectedSpaceId;
 
+    const reloadOverview = useCallback(() => {
+        if (!activeFactoryId) return;
+        if (!isDateRange && selectedTimePeriod) {
+            dispatch(
+                factoryOverviewActions.fetchSpaceOverview(
+                    activeFactoryId,
+                    selectedTimePeriod,
+                    selectedShiftFilterId ?? undefined
+                )
+            );
+        } else if (isDateRange && selectedStartDate && selectedEndDate) {
+            dispatch(
+                factoryOverviewActions.fetchSpaceOverviewByDateRange(
+                    activeFactoryId,
+                    selectedStartDate,
+                    selectedEndDate,
+                    selectedTimePeriod ?? undefined
+                )
+            );
+        }
+    }, [
+        activeFactoryId,
+        isDateRange,
+        selectedTimePeriod,
+        selectedShiftFilterId,
+        selectedStartDate,
+        selectedEndDate,
+        dispatch,
+    ]);
+
+    useEffect(() => {
+        reloadOverviewRef.current = reloadOverview;
+    }, [reloadOverview]);
+
     const applyBatchedUpdates = useCallback(() => {
         if (pendingUpdates.current.size === 0) return;
 
@@ -264,6 +300,11 @@ const SpaceMonitoringPage: React.FC = () => {
                 dispatch(factoryOverviewActions.updateSpaceData(currentData));
             }
         });
+
+        if (needsOverviewReloadRef.current) {
+            needsOverviewReloadRef.current = false;
+            reloadOverviewRef.current();
+        }
     }, [dispatch]);
 
     const scheduleMachineUpdate = useCallback(
@@ -438,6 +479,10 @@ const SpaceMonitoringPage: React.FC = () => {
                         }
                     }
 
+                    if (newStatus != null && !previousLog) {
+                        needsOverviewReloadRef.current = true;
+                    }
+
                     scheduleMachineUpdate(
                         machineId,
                         newStatus,
@@ -460,35 +505,8 @@ const SpaceMonitoringPage: React.FC = () => {
         const isReconnect = hasWsConnectedRef.current && !wasWsConnectedRef.current;
         wasWsConnectedRef.current = true;
         hasWsConnectedRef.current = true;
-        if (!isReconnect || !activeFactoryId) return;
-        if (!isDateRange && selectedTimePeriod) {
-            dispatch(
-                factoryOverviewActions.fetchSpaceOverview(
-                    activeFactoryId,
-                    selectedTimePeriod,
-                    selectedShiftFilterId ?? undefined
-                )
-            );
-        } else if (isDateRange && selectedStartDate && selectedEndDate) {
-            dispatch(
-                factoryOverviewActions.fetchSpaceOverviewByDateRange(
-                    activeFactoryId,
-                    selectedStartDate,
-                    selectedEndDate,
-                    selectedTimePeriod ?? undefined
-                )
-            );
-        }
-    }, [
-        wsConnected,
-        activeFactoryId,
-        isDateRange,
-        selectedTimePeriod,
-        selectedShiftFilterId,
-        selectedStartDate,
-        selectedEndDate,
-        dispatch,
-    ]);
+        if (isReconnect) reloadOverview();
+    }, [wsConnected, reloadOverview]);
 
     // Cleanup all subscriptions on unmount
     useEffect(() => {
