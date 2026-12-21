@@ -5,7 +5,9 @@ import { useWebSocketContext } from '@/contexts/WebSocketContext';
 import type { WebSocketMessage } from '@/types/WebSocket';
 import type {
     IncidentReason,
+    ProductionPlanProductionChangedPayload,
     ProductionPlanStatus,
+    ProductionPlanStatusChangedPayload,
     ProductionPlanStatusTrigger,
     ProductionPlanWsPayload,
 } from '@/types/ProductionPlan';
@@ -21,6 +23,11 @@ export interface PlanStatusEntry {
     incidentReason?: IncidentReason | null;
     reason?: string | null;
     actualQuantity?: number;
+}
+
+interface PendingPlanUpdate {
+    status?: ProductionPlanStatusChangedPayload;
+    production?: ProductionPlanProductionChangedPayload;
 }
 
 interface UseProductionMonitorOptions {
@@ -62,7 +69,7 @@ export function useProductionMonitor({
     const lastUnknownRefetchRef = useRef(0);
 
     // Buffer các payload chờ flush — key = productionPlanId, value = payload mới nhất nhận được.
-    const pendingRef = useRef<Map<string, ProductionPlanWsPayload>>(new Map());
+    const pendingRef = useRef<Map<string, PendingPlanUpdate>>(new Map());
     const flushTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     const flush = useCallback(() => {
@@ -73,28 +80,27 @@ export function useProductionMonitor({
 
         setStatusMap((prev) => {
             const next = new Map(prev);
-            pending.forEach((payload, planId) => {
+            pending.forEach(({ status, production }, planId) => {
                 const existing = next.get(planId);
                 // Bỏ qua payload có actualQuantity nhỏ hơn giá trị hiện tại để tránh nhận ngược thứ tự WS
-                if (
-                    payload.type === 'ProductionPlan_Production' &&
-                    existing?.actualQuantity != null &&
-                    payload.actualQuantity < existing.actualQuantity
-                ) {
-                    return;
-                }
+                const applyProduction =
+                    !!production &&
+                    !(
+                        existing?.actualQuantity != null &&
+                        production.actualQuantity < existing.actualQuantity
+                    );
+                if (!status && !applyProduction) return;
 
                 next.set(planId, {
                     ...existing,
                     updatedAt: new Date(),
-                    ...(payload.type === 'ProductionPlan_Status'
-                        ? {
-                              status: payload.toStatus,
-                              trigger: payload.trigger,
-                              incidentReason: payload.incidentReason,
-                              reason: payload.reason,
-                          }
-                        : { actualQuantity: payload.actualQuantity }),
+                    ...(status && {
+                        status: status.toStatus,
+                        trigger: status.trigger,
+                        incidentReason: status.incidentReason,
+                        reason: status.reason,
+                    }),
+                    ...(applyProduction && { actualQuantity: production.actualQuantity }),
                 });
             });
             return next;
@@ -113,19 +119,23 @@ export function useProductionMonitor({
                 return;
             if (payload.plannedDate !== dateIsoRef.current) return;
 
+            const pending = pendingRef.current.get(payload.productionPlanId);
             // Bỏ qua payload đến sau nhưng có sản lượng nhỏ hơn payload đang chờ flush
-            if (payload.type === 'ProductionPlan_Production') {
-                const pending = pendingRef.current.get(payload.productionPlanId);
-                if (
-                    pending?.type === 'ProductionPlan_Production' &&
-                    payload.actualQuantity < pending.actualQuantity
-                ) {
-                    return;
-                }
+            if (
+                payload.type === 'ProductionPlan_Production' &&
+                pending?.production &&
+                payload.actualQuantity < pending.production.actualQuantity
+            ) {
+                return;
             }
 
-            // Tick mới nhất của cùng 1 plan đè tick cũ trong cửa sổ chưa flush.
-            pendingRef.current.set(payload.productionPlanId, payload);
+            // Tick mới nhất của cùng 1 plan đè tick cũ cùng loại trong cửa sổ chưa flush.
+            pendingRef.current.set(payload.productionPlanId, {
+                ...pending,
+                ...(payload.type === 'ProductionPlan_Status'
+                    ? { status: payload }
+                    : { production: payload }),
+            });
             if (flushTimerRef.current == null) {
                 flushTimerRef.current = setTimeout(flush, FLUSH_INTERVAL_MS);
             }
