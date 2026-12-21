@@ -76,16 +76,21 @@ export default function TransferGridModal({
     }, [gridWeekOffset]);
 
     const currentMachineCode = target.machineCode;
-    const currentQty = target.row.schedule[todayIndex] ?? 0;
+    const scheduledQty = target.row.schedule[todayIndex] ?? 0;
+    const currentQty =
+        target.row.status === 'PARTIAL'
+            ? Math.max(scheduledQty - (target.row.actualQuantity ?? 0), 0)
+            : scheduledQty;
     const hasNoQty = currentQty === 0;
-    const requiresIncidentReason = target.row.status === 'PAUSE';
+    const requiresIncidentReason = target.row.status === 'PARTIAL';
     const noteRequired = requiresIncidentReason && isIncidentNoteRequired(incidentReason);
 
     const canConfirm =
         !hasNoQty &&
         selectedDayIndex !== null &&
         !!selectedMachineId &&
-        (!requiresIncidentReason || (!!incidentReason && (!noteRequired || note.trim().length > 0)));
+        (!requiresIncidentReason ||
+            (!!incidentReason && (!noteRequired || note.trim().length > 0)));
 
     const handleSelectCell = (dayIndex: number, machineId: string) => {
         setSelectedDayIndex(dayIndex);
@@ -176,7 +181,10 @@ export default function TransferGridModal({
                         </Text>
                         <div style={{ fontWeight: 700, fontSize: 16, marginTop: 2 }}>
                             {currentQty}
-                            <Text type="secondary" style={{ fontSize: 11, fontWeight: 400, marginLeft: 4 }}>
+                            <Text
+                                type="secondary"
+                                style={{ fontSize: 11, fontWeight: 400, marginLeft: 4 }}
+                            >
                                 {t('productionPlan.units.pieces').toLowerCase()}
                             </Text>
                         </div>
@@ -211,7 +219,14 @@ export default function TransferGridModal({
                         }}
                     >
                         <div>
-                            <Text style={{ display: 'block', marginBottom: 6, fontSize: 12, fontWeight: 500 }}>
+                            <Text
+                                style={{
+                                    display: 'block',
+                                    marginBottom: 6,
+                                    fontSize: 12,
+                                    fontWeight: 500,
+                                }}
+                            >
                                 {t('productionPlan.incident.reasonLabel')}
                             </Text>
                             <Select
@@ -223,7 +238,14 @@ export default function TransferGridModal({
                             />
                         </div>
                         <div>
-                            <Text style={{ display: 'block', marginBottom: 6, fontSize: 12, fontWeight: 500 }}>
+                            <Text
+                                style={{
+                                    display: 'block',
+                                    marginBottom: 6,
+                                    fontSize: 12,
+                                    fontWeight: 500,
+                                }}
+                            >
                                 {t('productionPlan.incident.noteLabel')}
                                 {noteRequired && <Text type="danger"> *</Text>}
                             </Text>

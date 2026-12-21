@@ -552,7 +552,8 @@
             "MQTT_OFFLINE": "Machine offline",
             "MQTT_IDLE": "Machine idle",
             "AUTO_ADVANCE": "Auto advance",
-            "MANUAL": "Manual"
+            "MANUAL": "Manual",
+            "MQTT_RESET": "Counter reset"
         },
         "incidentReason": {
             "WAITING_MATERIALS": "Waiting for materials",
@@ -624,7 +625,11 @@
             "restore": "Restore",
             "transfer": "Transfer",
             "statusLockedHint": "Only available for PENDING plans",
-            "viewHistory": "View execution history"
+            "viewHistory": "View execution history",
+            "terminate": "Terminate",
+            "defer": "Defer",
+            "continue": "Continue",
+            "hasActiveChildHint": "A carry-over plan already exists"
         },
         "panel": {
             "dailyTable": "Daily table",
@@ -654,7 +659,8 @@
                 "avgShort": "Avg.",
                 "time": "Time",
                 "status": "Status",
-                "actualPieces": "Actual quantity"
+                "actualPieces": "Actual quantity",
+                "sequenceNo": "Machine Seq"
             },
             "pagination": {
                 "machineGroups": "Total {{total}} machine groups"
@@ -847,7 +853,8 @@
                 "legendPauseBad": "Paused — needs action",
                 "legendPauseOk": "Paused — confirmed",
                 "legendTodo": "Todo",
-                "legendEmpty": "No schedule"
+                "legendEmpty": "No schedule",
+                "awaitingFollowUp": "Awaiting defer / continue"
             },
             "status": {
                 "TODO": "Todo",
@@ -862,11 +869,11 @@
                 "alert": "Select a resolution. This action will affect the production queue and actual output log.",
                 "option1Title": "Terminate Plan",
                 "option1UseCase": "Order canceled or production stopped permanently",
-                "option1Desc": "Close the current plan with status PARTIAL. The next plan in queue will be activated.",
+                "option1Desc": "Set the not-yet-started plan to PARTIAL and remove it from the queue. Waiting plans after it are renumbered.",
                 "option1Warning": "This cannot be undone. The plan will close with {{remaining}} pcs unfulfilled.",
                 "option2Title": "Defer / Transfer Plan",
                 "option2UseCase": "Severe mold damage, major machine breakdown — needs rescheduling",
-                "option2Desc": "Close current plan (PARTIAL), create a new sub-plan with the remaining quantity on a new date and machine.",
+                "option2Desc": "The original plan stays PARTIAL. Create a carry-over plan with the missing quantity on a new date, machine and mold.",
                 "option3Title": "Temporary Pause for Repair",
                 "option3UseCase": "Waiting for materials, quick adjustments — will resume shortly",
                 "option3Desc": "Keep status PAUSE. Auto-resume when the next MQTT signal arrives.",
@@ -898,7 +905,10 @@
                 "readyToCompleteTitle": "Planned quantity already produced",
                 "readyToCompleteDesc": "No need to report an incident here — mark this plan as complete instead of picking one of the 3 options above.",
                 "completeButton": "Mark as complete",
-                "successComplete": "Plan {{code}} marked as complete"
+                "successComplete": "Plan {{code}} marked as complete",
+                "option4Title": "Continue",
+                "option4UseCase": "Run the missing quantity on this machine right away, no input needed",
+                "option4Desc": "Create a carry-over plan for the missing quantity on the same machine and mold, placed at the front of the current production day queue. The original plan stays PARTIAL."
             },
             "detail": {
                 "statusTrack": "Current Status",
@@ -936,7 +946,14 @@
                     "sat": "Sat",
                     "sun": "Sun"
                 }
-            }
+            },
+            "followUpButton": "Defer / Continue"
+        },
+        "continue": {
+            "confirmTitle": "Continue plan {{code}}?",
+            "confirmDescription": "Create a carry-over plan for the {{remaining}} missing pcs on the same machine and mold, placed at the front of the current production day queue.",
+            "success": "Carry-over plan created to continue {{code}}",
+            "error": "Could not continue the plan"
         }
     },
     "notFound": {
@@ -4821,6 +4838,14 @@
             "offline_pause": {
                 "title": "Plan paused due to lost connection",
                 "content": "Production plan {1} has been paused because machine {0} is offline."
+            },
+            "reset_partial": {
+                "title": "Plan ended short of quantity",
+                "content": "Machine {0} reset its counter and plan {1} ended before reaching its quantity. Choose defer or continue."
+            },
+            "unmatched_sequence": {
+                "title": "Sequence does not match any plan",
+                "content": "Machine {0} is running Sequence {1} but no plan has this number. Output will be assigned once a plan takes number {1}."
             }
         },
         "order": {

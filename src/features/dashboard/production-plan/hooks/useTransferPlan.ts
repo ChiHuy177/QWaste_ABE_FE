@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 import type { Dayjs } from 'dayjs';
@@ -16,6 +16,7 @@ import { useMachineOptions } from './useMachineOptions';
 import { useMoldOptions } from './useMoldOptions';
 import { useCompatibleMachines } from './useCompatibleMachines';
 import { useWeeklyMachineGrid } from './useWeeklyMachineGrid';
+import { syncPlanHasActiveChild } from './planCache';
 import type { PlanRowTarget } from '../components/types';
 import type { TransferPayload } from '../components/TransferGridModal';
 
@@ -33,18 +34,23 @@ interface UseTransferPlanParams {
     onMutated: () => void;
 }
 
-// PENDING dùng /move (slug production_plan:move), PAUSE dùng /incident/defer
+// PENDING dùng /move (slug production_plan:move), PARTIAL dùng /incident/defer
 // (slug production_plan:incident) — trạng thái khác không cho phép transfer.
 const transferPermissionSlug = (status: PlanRowTarget['row']['status']) => {
     if (status === 'PENDING') return 'move';
-    if (status === 'PAUSE') return 'incident';
+    if (status === 'PARTIAL') return 'incident';
     return null;
 };
 
 /** Lưới tuần hợp nhất (hướng 1) — 1 modal duy nhất xử lý chọn máy/ngày (kể cả tuần khác) +
  * lý do sự cố + xác nhận, thay cho popover + modal lưới tách rời trước đây. */
-export const useTransferPlan = ({ weekStart, machineCodeById, onMutated }: UseTransferPlanParams) => {
+export const useTransferPlan = ({
+    weekStart,
+    machineCodeById,
+    onMutated,
+}: UseTransferPlanParams) => {
     const { t } = useTranslation();
+    const queryClient = useQueryClient();
     const dispatch = useAppDispatch();
     const { checkPermission } = usePermissionCheck();
     const { handleError } = useApiErrorHandler();
@@ -116,11 +122,15 @@ export const useTransferPlan = ({ weekStart, machineCodeById, onMutated }: UseTr
             enabled: transferState.open,
         });
 
-    // PAUSE — BE /incident/defer (chốt PARTIAL + tạo kế hoạch con nối tiếp).
+    // PARTIAL — BE /incident/defer (giữ PARTIAL + tạo kế hoạch con nối tiếp).
     const deferMutation = useMutation({
         mutationFn: (args: { target: PlanRowTarget; payload: IncidentDeferRequest }) =>
-            ProductionPlanService.deferProductionPlan(args.target.row.productionPlanId, args.payload),
-        onSuccess: async () => {
+            ProductionPlanService.deferProductionPlan(
+                args.target.row.productionPlanId,
+                args.payload
+            ),
+        onSuccess: async (result) => {
+            syncPlanHasActiveChild(queryClient, result.originalProductionPlan);
             toast.success(t('productionPlan.transfer.success'));
             onMutated();
         },
@@ -137,7 +147,10 @@ export const useTransferPlan = ({ weekStart, machineCodeById, onMutated }: UseTr
     // PENDING — BE /move (chỉ máy/ngày/sequence, không cần lý do sự cố).
     const moveMutation = useMutation({
         mutationFn: (args: { target: PlanRowTarget; payload: ProductionPlanMoveRequest }) =>
-            ProductionPlanService.moveProductionPlan(args.target.row.productionPlanId, args.payload),
+            ProductionPlanService.moveProductionPlan(
+                args.target.row.productionPlanId,
+                args.payload
+            ),
         onSuccess: async () => {
             toast.success(t('productionPlan.transfer.success'));
             onMutated();
@@ -158,7 +171,7 @@ export const useTransferPlan = ({ weekStart, machineCodeById, onMutated }: UseTr
         const target: PlanRowTarget = transferState;
         const plannedDate = gridWeekStart.add(payload.dayIndex, 'day').format(DATE_FORMAT);
 
-        if (target.row.status === 'PAUSE') {
+        if (target.row.status === 'PARTIAL') {
             const moldId = transferMold?.moldId;
             if (!moldId) {
                 toast.error(t('productionPlan.transfer.detailNotReady'));
@@ -185,7 +198,11 @@ export const useTransferPlan = ({ weekStart, machineCodeById, onMutated }: UseTr
         moveMutation.mutate(
             {
                 target,
-                payload: { plannedDate, machineId: payload.machineId, sequence: APPEND_TO_QUEUE_END },
+                payload: {
+                    plannedDate,
+                    machineId: payload.machineId,
+                    sequence: APPEND_TO_QUEUE_END,
+                },
             },
             { onSuccess: closeTransfer }
         );
