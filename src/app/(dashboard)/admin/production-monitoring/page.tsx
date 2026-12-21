@@ -254,15 +254,15 @@ export default function ProductionMonitoringPage() {
             </Row>
 
             {/* Search */}
-            <Flex align="center" gap={12} style={{ marginBottom: 16 }}>
+            <Flex align="center" gap={12} wrap="wrap" style={{ marginBottom: 16 }}>
                 <Search
                     placeholder={t('productionPlan.monitor.searchPlaceholder')}
                     allowClear
                     onSearch={setSearchText}
                     onChange={(e) => !e.target.value && setSearchText('')}
-                    style={{ width: 320 }}
+                    style={{ flex: '1 1 240px', maxWidth: 320 }}
                 />
-                <Text type="secondary" style={{ fontSize: 13 }}>
+                <Text type="secondary" style={{ fontSize: 13, whiteSpace: 'nowrap' }}>
                     {t('productionPlan.monitor.showing', {
                         count: filteredByKeyword.length,
                         total: products.length,
