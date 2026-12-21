@@ -4,12 +4,25 @@ import { useMemo, type CSSProperties } from 'react';
 import { Button, Table, Tag, theme, Typography, Flex } from 'antd';
 import type { CollapseProps, GlobalToken } from 'antd';
 import type { ColumnType, ColumnsType } from 'antd/es/table';
-import { CheckCircleOutlined, ExclamationCircleOutlined } from '@ant-design/icons';
+import {
+    CheckCircleOutlined,
+    ExclamationCircleOutlined,
+    PlayCircleOutlined,
+    StopOutlined,
+} from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
-import { MONITOR_GROUP_ORDER, monitorGroupColor, type MonitorGroupKey } from '../../utils/planMappers';
+import {
+    MONITOR_GROUP_ORDER,
+    monitorGroupColor,
+    type MonitorGroupKey,
+} from '../../utils/planMappers';
 import styles from '../../components/ProductionPlanTable.module.css';
 import type { MonitorRowVM } from '../../components/types';
-import { isIncidentConfirmed, isReadyToComplete } from '../utils/incidentStatus';
+import {
+    isIncidentConfirmed,
+    isPartialFollowUpAvailable,
+    isReadyToComplete,
+} from '../utils/incidentStatus';
 import type { MonitorFlatRow, MonitorStatConfig } from './useMonitorGroups';
 
 const { Text } = Typography;
@@ -117,6 +130,15 @@ export const useMonitorColumns = ({
                 },
             },
             {
+                title: t('productionPlan.table.headers.sequenceNo'),
+                key: 'sequenceNo',
+                width: 110,
+                align: 'center',
+                onCell: anchorCell,
+                render: (_, record) =>
+                    record.type === 'product' ? (record.sequenceNo ?? '—') : null,
+            },
+            {
                 title: t('productionPlan.table.headers.productName'),
                 key: 'name',
                 ellipsis: true,
@@ -153,7 +175,9 @@ export const useMonitorColumns = ({
                     if (record.type === 'total')
                         return <Text strong>{formatNumber(record.totalActualPieces)}</Text>;
                     if (record.type === 'group-header') return null;
-                    return record.actualQuantity != null ? formatNumber(record.actualQuantity) : '—';
+                    return record.actualQuantity != null
+                        ? formatNumber(record.actualQuantity)
+                        : '—';
                 },
             },
             {
@@ -239,16 +263,72 @@ export const useMonitorColumns = ({
         [onOpenIncident, token, t]
     );
 
+    const planActionColumn: ColumnType<MonitorFlatRow> = useMemo(
+        () => ({
+            key: 'action',
+            width: 190,
+            onCell: anchorCell,
+            render: (_: unknown, record: MonitorFlatRow) => {
+                if (record.type !== 'product') return null;
+                if (record.status === 'PENDING') {
+                    return (
+                        <Button
+                            size="small"
+                            block
+                            danger
+                            icon={<StopOutlined />}
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                onOpenIncident(record);
+                            }}
+                        >
+                            {t('productionPlan.actions.terminate')}
+                        </Button>
+                    );
+                }
+                if (isPartialFollowUpAvailable(record)) {
+                    return (
+                        <Button
+                            size="small"
+                            block
+                            icon={<PlayCircleOutlined />}
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                onOpenIncident(record);
+                            }}
+                        >
+                            {t('productionPlan.monitor.followUpButton')}
+                        </Button>
+                    );
+                }
+                if (record.status === 'PARTIAL' && record.hasActiveChild) {
+                    return (
+                        <Text type="secondary" style={{ fontSize: 12 }}>
+                            {t('productionPlan.actions.hasActiveChildHint')}
+                        </Text>
+                    );
+                }
+                return null;
+            },
+        }),
+        [onOpenIncident, t]
+    );
+
     const pauseColumns: ColumnsType<MonitorFlatRow> = useMemo(
         () => [...columns, pauseActionColumn],
         [columns, pauseActionColumn]
     );
 
+    const todoColumns: ColumnsType<MonitorFlatRow> = useMemo(
+        () => [...columns, planActionColumn],
+        [columns, planActionColumn]
+    );
+
     // Actual piece chỉ có ý nghĩa theo dõi tiến độ cho TODO/IN_PROGRESS/PAUSE — plan COMPLETE
     // đã đóng nên bỏ cột này khỏi bảng nhóm đó (xem lại qua ProductDetailModal thay vì bảng).
     const completeColumns: ColumnsType<MonitorFlatRow> = useMemo(
-        () => columns.filter((column) => column.key !== 'actual'),
-        [columns]
+        () => [...columns.filter((column) => column.key !== 'actual'), planActionColumn],
+        [columns, planActionColumn]
     );
 
     const collapseItems = useMemo<CollapseProps['items']>(
@@ -296,7 +376,9 @@ export const useMonitorColumns = ({
                                         ? pauseColumns
                                         : status === 'COMPLETE'
                                           ? completeColumns
-                                          : columns
+                                          : status === 'TODO'
+                                            ? todoColumns
+                                            : columns
                                 }
                                 dataSource={groupedFlatRows[status]}
                                 loading={loading}
@@ -311,11 +393,13 @@ export const useMonitorColumns = ({
                                 size="small"
                                 onRow={(record) => ({
                                     onClick:
-                                        record.type === 'product' ? () => onSelectRow(record) : undefined,
+                                        record.type === 'product'
+                                            ? () => onSelectRow(record)
+                                            : undefined,
                                     style: record.type === 'product' ? { cursor: 'pointer' } : {},
                                 })}
                                 pagination={false}
-                                scroll={{ x: status === 'PAUSE' ? 1150 : 970 }}
+                                scroll={{ x: status === 'IN_PROGRESS' ? 1080 : 1260 }}
                                 locale={{
                                     emptyText: (
                                         <Text type="secondary">
@@ -335,6 +419,7 @@ export const useMonitorColumns = ({
             columns,
             loading,
             pauseColumns,
+            todoColumns,
             completeColumns,
             onSelectRow,
             t,

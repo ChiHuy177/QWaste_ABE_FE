@@ -2,11 +2,21 @@
 
 import { memo } from 'react';
 import { Button, Flex, Tag, Typography, theme } from 'antd';
-import { CheckCircleOutlined, ExclamationCircleOutlined } from '@ant-design/icons';
+import {
+    CheckCircleOutlined,
+    ExclamationCircleOutlined,
+    PlayCircleOutlined,
+    StopOutlined,
+} from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import { MONITOR_GROUP_ORDER, type MonitorGroupKey } from '../../utils/planMappers';
 import type { MonitorRowVM } from '../../components/types';
-import { getElapsedMinutes, isIncidentConfirmed, isReadyToComplete } from '../utils/incidentStatus';
+import {
+    getElapsedMinutes,
+    isIncidentConfirmed,
+    isPartialFollowUpAvailable,
+    isReadyToComplete,
+} from '../utils/incidentStatus';
 import type { MonitorStatConfig } from '../hooks/useMonitorGroups';
 import styles from '../../components/ProductionPlanTable.module.css';
 
@@ -124,6 +134,9 @@ const MonitorCard = memo(function MonitorCard({
                     {t('productionPlan.monitor.kanban.plannedQty')}: {row.plannedQuantity}
                 </Text>
             </Flex>
+            <Text style={{ fontSize: 11, display: 'block', marginTop: 2, color: mutedColor }}>
+                {t('productionPlan.table.headers.sequenceNo')}: {row.sequenceNo ?? notAvailable}
+            </Text>
             {(row.status === 'RUNNING' || row.status === 'PAUSE') && (
                 <Text
                     style={{
@@ -151,6 +164,40 @@ const MonitorCard = memo(function MonitorCard({
                 >
                     {t('productionPlan.monitor.partialTag')}
                 </Tag>
+            )}
+            {row.status === 'PARTIAL' && row.hasActiveChild && (
+                <Text style={{ fontSize: 11, display: 'block', marginTop: 4, color: mutedColor }}>
+                    {t('productionPlan.actions.hasActiveChildHint')}
+                </Text>
+            )}
+            {isPartialFollowUpAvailable(row) && (
+                <Button
+                    size="small"
+                    block
+                    icon={<PlayCircleOutlined />}
+                    style={{ marginTop: 7 }}
+                    onClick={(e) => {
+                        e.stopPropagation();
+                        onOpenIncident(row);
+                    }}
+                >
+                    {t('productionPlan.monitor.followUpButton')}
+                </Button>
+            )}
+            {row.status === 'PENDING' && (
+                <Button
+                    size="small"
+                    block
+                    danger
+                    icon={<StopOutlined />}
+                    style={{ marginTop: 7 }}
+                    onClick={(e) => {
+                        e.stopPropagation();
+                        onOpenIncident(row);
+                    }}
+                >
+                    {t('productionPlan.actions.terminate')}
+                </Button>
             )}
             {row.status === 'PAUSE' &&
                 (confirmed ? (

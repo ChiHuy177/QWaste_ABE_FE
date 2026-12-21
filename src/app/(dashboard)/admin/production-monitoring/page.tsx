@@ -91,13 +91,20 @@ export default function ProductionMonitoringPage() {
     const openIncidentModal = useCallback(
         (row: MonitorRowVM) => {
             const isReadyToComplete =
-                row.actualQuantity !== null && row.actualQuantity >= row.plannedQuantity;
+                row.status === 'PAUSE' &&
+                row.actualQuantity !== null &&
+                row.actualQuantity >= row.plannedQuantity;
 
             if (isReadyToComplete) {
                 const hasCompletePerm =
                     can('complete', 'production_plan') || can('complete', 'production_monitoring');
                 if (!hasCompletePerm) {
                     checkPermission('complete', 'production_plan');
+                    return;
+                }
+            } else if (row.status === 'PARTIAL') {
+                if (!can('incident', 'production_plan') && !can('continue', 'production_plan')) {
+                    checkPermission('incident', 'production_plan');
                     return;
                 }
             } else {

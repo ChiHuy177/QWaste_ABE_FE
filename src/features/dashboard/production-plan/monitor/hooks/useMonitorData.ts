@@ -57,6 +57,8 @@ export const useMonitorData = () => {
                     plannedQuantity: product.schedule[0],
                     actualQuantity: product.actualQuantity,
                     status: product.status,
+                    sequenceNo: product.sequenceNo,
+                    hasActiveChild: product.hasActiveChild,
                     updatedAt: null,
                 }))
         );
