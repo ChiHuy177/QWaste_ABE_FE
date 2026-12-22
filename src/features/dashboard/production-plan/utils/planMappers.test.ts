@@ -219,8 +219,8 @@ describe('mapWeeklyGroups', () => {
 });
 
 describe('MONITOR_GROUP_BY_STATUS', () => {
-    it('PARTIAL gộp vào nhóm PAUSE (quyết định G1)', () => {
-        expect(MONITOR_GROUP_BY_STATUS.PARTIAL).toBe('PAUSE');
+    it('PARTIAL gộp vào nhóm COMPLETE', () => {
+        expect(MONITOR_GROUP_BY_STATUS.PARTIAL).toBe('COMPLETE');
         expect(MONITOR_GROUP_BY_STATUS.PENDING).toBe('TODO');
         expect(MONITOR_GROUP_BY_STATUS.RUNNING).toBe('IN_PROGRESS');
         expect(MONITOR_GROUP_BY_STATUS.COMPLETE).toBe('COMPLETE');
