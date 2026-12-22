@@ -4827,6 +4827,12 @@
         }
     },
     "notification": {
+        "machine_incident": {
+            "long_stop": {
+                "title": "Machine {0} stopped too long",
+                "content": "Machine {0} has been stopped for over {1} hours without running again. Please check."
+            }
+        },
         "production_plan": {
             "incident_pause": {
                 "title": "Plan paused due to incident",

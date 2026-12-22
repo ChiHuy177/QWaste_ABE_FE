@@ -4510,6 +4510,12 @@
         }
     },
     "notification": {
+        "machine_incident": {
+            "long_stop": {
+                "title": "Máy {0} dừng quá lâu",
+                "content": "Máy {0} đã dừng hơn {1} giờ mà chưa chạy lại. Vui lòng kiểm tra."
+            }
+        },
         "production_plan": {
             "incident_pause": {
                 "title": "Kế hoạch tạm dừng do sự cố",
