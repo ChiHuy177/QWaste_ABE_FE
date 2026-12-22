@@ -178,6 +178,20 @@ describe('CreateOrEditErrorModal', () => {
         ).toBeInTheDocument();
     });
 
+    it('máy đang dừng thì hiện nhãn đang diễn ra', async () => {
+        await renderModal();
+        expect(screen.getByText('errorManagement.table.ongoingBadge')).toBeInTheDocument();
+        expect(
+            screen.queryByText('errorManagement.table.waitingUpdateBadge')
+        ).not.toBeInTheDocument();
+    });
+
+    it('máy đã chạy lại nhưng chưa nhập nguyên nhân thì hiện nhãn chờ cập nhật', async () => {
+        await renderModal({ endTime: '2026-12-18T16:20:00', durationMinutes: 40 });
+        expect(screen.getByText('errorManagement.table.waitingUpdateBadge')).toBeInTheDocument();
+        expect(screen.queryByText('errorManagement.table.ongoingBadge')).not.toBeInTheDocument();
+    });
+
     it('sự cố đã hủy chỉ xem, ẩn nút lưu', async () => {
         const { submit } = await renderModal({ status: 'CANCELLED' });
         expect(submit).not.toBeVisible();

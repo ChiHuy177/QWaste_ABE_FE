@@ -8,6 +8,7 @@ import {
     ExclamationCircleOutlined,
     CheckCircleOutlined,
     HourglassOutlined,
+    SyncOutlined,
 } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import dayjs from 'dayjs';
@@ -301,6 +302,19 @@ export const CreateOrEditErrorModal: React.FC<CreateOrEditErrorModalProps> = ({
                                         }}
                                     >
                                         {t('errorManagement.statuses.CANCELLED')}
+                                    </Tag>
+                                ) : !currentIncident.endTime ? (
+                                    <Tag
+                                        color="error"
+                                        style={{
+                                            margin: 0,
+                                            borderRadius: token.borderRadiusSM,
+                                            fontWeight: 600,
+                                            padding: '2px 8px',
+                                        }}
+                                    >
+                                        <SyncOutlined spin style={{ marginRight: 4 }} />
+                                        {t('errorManagement.table.ongoingBadge')}
                                     </Tag>
                                 ) : currentIncident.status === 'RESOLVED' ? (
                                     <Tag
