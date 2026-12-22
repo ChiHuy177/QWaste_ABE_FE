@@ -1,5 +1,6 @@
 import { IndustryFilter } from '@/types/IndustryFilter';
 import { SpaceLevelDTO } from '@/types/SpaceLevel';
+import type { CurrentBusinessDay } from '@/types/WorkCalendar';
 import { NetworkService } from './NetworkService';
 import { SpaceLevelService } from './SpaceLevelService';
 import { ENDPOINTS } from './endpoints';
@@ -50,5 +51,13 @@ export class UtilsService {
         });
         const shifts = (response.result as IndustryFilter[]) || [];
         return [...shifts].sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0));
+    }
+
+    static async getCurrentBusinessDay(): Promise<CurrentBusinessDay> {
+        const response = await NetworkService.requestJson<CurrentBusinessDay>({
+            method: 'GET',
+            url: ENDPOINTS.UTILS.BUSINESS_DAYS.CURRENT,
+        });
+        return response.result as CurrentBusinessDay;
     }
 }

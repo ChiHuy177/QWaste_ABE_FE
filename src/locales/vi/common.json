@@ -803,6 +803,7 @@
             }
         },
         "monitor": {
+            "businessDayError": "Không thể tải ngày sản xuất hiện tại",
             "title": "Giám sát sản xuất",
             "partialTag": "Hoàn thành một phần",
             "refresh": "Tải lại",

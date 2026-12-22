@@ -153,6 +153,9 @@ export const ENDPOINTS = {
         FILTERS: {
             SHIFTS_FOR_DATE: `${BASE_PATHS.UTILS}/filters/shiftsForDate`,
         },
+        BUSINESS_DAYS: {
+            CURRENT: `${BASE_PATHS.UTILS}/businessDays/current`,
+        },
     },
     EXCEL_EXPORT: {
         MACHINE_STATUS_LOG_REPORT_BY_FILTER: `${BASE_PATHS.EXCEL_EXPORT}/machineStatusLogReport/byFilter`,
