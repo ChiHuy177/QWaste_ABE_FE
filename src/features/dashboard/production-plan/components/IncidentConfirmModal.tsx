@@ -51,6 +51,7 @@ interface Props {
     moldOptions: SelectOptionVM[];
     /** moldId hiện tại của plan (resolve từ moldCode) — default cho defer. */
     currentMoldId?: string;
+    businessDate?: string;
     onClose: () => void;
     /** Gọi sau khi action thành công để page refetch. */
     onDone: () => void;
@@ -62,6 +63,7 @@ export default function IncidentConfirmModal({
     molds,
     moldOptions,
     currentMoldId,
+    businessDate,
     onClose,
     onDone,
 }: Props) {
@@ -95,8 +97,9 @@ export default function IncidentConfirmModal({
     const [gridSelectedDayIndex, setGridSelectedDayIndex] = useState<number | null>(null);
     const [gridSelectedMachineId, setGridSelectedMachineId] = useState<string | null>(null);
 
-    const weekStart = useMemo(() => getWeekStart(dayjs()), []);
-    const todayIndex = useMemo(() => getTodayScheduleIndex(), []);
+    const today = useMemo(() => (businessDate ? dayjs(businessDate) : dayjs()), [businessDate]);
+    const weekStart = useMemo(() => getWeekStart(today), [today]);
+    const todayIndex = useMemo(() => getTodayScheduleIndex(today.toDate()), [today]);
     const gridWeekStart = useMemo(
         () => weekStart.add(gridWeekOffset * 7, 'day'),
         [weekStart, gridWeekOffset]

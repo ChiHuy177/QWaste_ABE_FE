@@ -812,6 +812,7 @@
             }
         },
         "monitor": {
+            "businessDayError": "Failed to load the current production day",
             "title": "Production Monitoring",
             "partialTag": "Partially completed",
             "refresh": "Refresh",
