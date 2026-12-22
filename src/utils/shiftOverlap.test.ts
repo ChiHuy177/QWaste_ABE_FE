@@ -45,7 +45,12 @@ describe('getShiftOverlapError', () => {
     });
 
     it('nhận biết theo dữ liệu, không phụ thuộc mã lỗi', () => {
-        const error = throughBff({ code: 99999, message: 'Lỗi mới', result: { conflicts } });
+        const error = {
+            response: {
+                status: 400,
+                data: { code: 99999, message: 'Lỗi mới', result: { conflicts } },
+            },
+        };
 
         expect(getShiftOverlapError(error)?.conflicts).toEqual(conflicts);
     });
@@ -57,7 +62,7 @@ describe('getShiftOverlapError', () => {
         ['conflicts có cấu trúc khác', { conflicts: [{ id: 1 }, null] }],
         ['result là mảng', [{ id: 1 }]],
     ])('trả về null khi %s', (_name, result) => {
-        expect(getShiftOverlapError(throughBff({ code: 1805, message: 'Lỗi', result }))).toBeNull();
+        expect(getShiftOverlapError(throughBff({ code: 1808, message: 'Lỗi', result }))).toBeNull();
     });
 
     it('trả về null khi lỗi không có response', () => {
@@ -67,17 +72,20 @@ describe('getShiftOverlapError', () => {
 });
 
 describe('normalizeErrorBody', () => {
-    it('chuyển tiếp result của lỗi', () => {
-        const body = normalizeErrorBody({ code: 1, message: 'Lỗi', result: { a: 1 } }, 400);
+    it.each([918, 919, 1808])('chuyển tiếp result của lỗi chồng ca %i', (code) => {
+        const body = normalizeErrorBody({ code, message: 'Lỗi', result: { a: 1 } }, 400);
 
         expect(body.result).toEqual({ a: 1 });
     });
 
-    it('không để lộ tokens trong result', () => {
-        const result = { a: 1, tokens: { accessToken: 'x' } };
+    it('không chuyển tiếp result của các lỗi khác', () => {
+        const result = { message: 'Lỗi', tokens: { accessToken: 'x' } };
 
-        expect(normalizeErrorBody({ code: 1, message: 'Lỗi', result }, 400).result).toEqual({
-            a: 1,
+        expect(normalizeErrorBody({ code: 1805, result }, 400)).toEqual({
+            code: 1805,
+            message: 'Lỗi',
+            isSuccess: false,
+            source: 'upstream',
         });
     });
 
