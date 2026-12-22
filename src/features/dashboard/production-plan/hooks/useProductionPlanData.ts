@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import dayjs, { type Dayjs } from 'dayjs';
 import { useAppDispatch, useAppSelector } from '@/stores/hook';
@@ -9,6 +9,7 @@ import type { ProductionPlanActiveView } from '@/stores/ProductionPlanStore';
 import { ProductionPlanService } from '@/services/ProductionPlanService';
 import { getTodayScheduleIndex, getWeekStart } from '../utils/dateUtils';
 import { mapDailyGroups, mapWeeklyGroups, type RawPlanData } from '../utils/planMappers';
+import { useCurrentBusinessDay } from './useCurrentBusinessDay';
 import { useMachineOptions } from './useMachineOptions';
 import { productionPlanQueryKeys } from './queryKeys';
 import type { MachineGroupVM } from '../components/types';
@@ -29,11 +30,26 @@ export interface ProductionPlanSummary {
 export const useProductionPlanData = () => {
     const dispatch = useAppDispatch();
     const activeView = useAppSelector((state) => state.productionPlan.activeView);
-    const selectedDateIso = useAppSelector((state) => state.productionPlan.selectedDate);
+    const pickedDateIso = useAppSelector((state) => state.productionPlan.selectedDate);
     const machineFilter = useAppSelector((state) => state.productionPlan.machineFilter);
     const modalState = useAppSelector((state) => state.productionPlan.modalState);
+    const isEditing = useAppSelector(
+        ({ productionPlan }) =>
+            productionPlan.dirtyMachineIds.length > 0 ||
+            productionPlan.modalState.open ||
+            productionPlan.transferState.open
+    );
 
     const { machineInfoMap, isLoading: isMachinesLoading } = useMachineOptions();
+
+    const { businessDate, isLoading: isBusinessDayLoading } = useCurrentBusinessDay();
+    const [defaultDateIso, setDefaultDateIso] = useState(businessDate);
+    if (businessDate && businessDate !== defaultDateIso && !isEditing) {
+        setDefaultDateIso(businessDate);
+    }
+
+    const selectedDateIso = pickedDateIso ?? defaultDateIso ?? dayjs().format(DATE_FORMAT);
+    const isDateLoading = !pickedDateIso && isBusinessDayLoading;
 
     const selectedDate = useMemo(() => dayjs(selectedDateIso), [selectedDateIso]);
     const selectedDateValue = useMemo(() => selectedDate.toDate(), [selectedDate]);
@@ -63,7 +79,7 @@ export const useProductionPlanData = () => {
             });
             return { kind: 'weekly', content: page.content };
         },
-        enabled: !isMachinesLoading,
+        enabled: !isMachinesLoading && !isDateLoading,
     });
 
     const queriedMachineGroups = useMemo<MachineGroupVM[]>(() => {
@@ -134,7 +150,7 @@ export const useProductionPlanData = () => {
         weekStart,
         machineFilter,
         machineGroups,
-        isLoading: planQuery.isLoading,
+        isLoading: isDateLoading || planQuery.isLoading,
         editDetail: editDetailQuery.data ?? null,
         isFetchingEditDetail: editDetailQuery.isFetching,
         summary,
