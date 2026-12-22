@@ -56,7 +56,8 @@ export default function ProductionMonitoringPage() {
     const selectedRowId = useAppSelector((state) => state.productionPlanMonitor.selectedRowId);
     const incidentRowId = useAppSelector((state) => state.productionPlanMonitor.incidentRowId);
 
-    const { products, isLoading, refresh, isConnected, lastUpdate } = useMonitorData();
+    const { products, isLoading, refresh, invalidatePlanQueries, isConnected, lastUpdate } =
+        useMonitorData();
     const { molds, moldOptions } = useMoldOptions();
 
     const {
@@ -363,7 +364,7 @@ export default function ProductionMonitoringPage() {
                 moldOptions={moldOptions}
                 currentMoldId={incidentCurrentMoldId}
                 onClose={() => dispatch(productionPlanMonitorActions.closeIncidentModal())}
-                onDone={refresh}
+                onDone={invalidatePlanQueries}
             />
         </div>
     );

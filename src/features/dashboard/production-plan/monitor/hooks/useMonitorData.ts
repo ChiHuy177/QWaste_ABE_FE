@@ -72,6 +72,11 @@ export const useMonitorData = () => {
         [queryClient, todayIso]
     );
 
+    const invalidatePlanQueries = useCallback(
+        () => queryClient.invalidateQueries({ queryKey: productionPlanQueryKeys.all }),
+        [queryClient]
+    );
+
     const machineIds = useMemo(
         () => Array.from(new Set(baseRows.map((row) => row.machineId))),
         [baseRows]
@@ -122,6 +127,7 @@ export const useMonitorData = () => {
         products,
         isLoading: baseRowsQuery.isLoading || baseRowsQuery.isFetching,
         refresh,
+        invalidatePlanQueries,
         isConnected,
         lastUpdate,
     };
