@@ -80,7 +80,7 @@ const setup = (plans: ProductionPlanListItem[]) => {
             ),
         }
     );
-    return { result };
+    return { queryClient, result };
 };
 
 const dragAndSave = async (
@@ -165,5 +165,35 @@ describe('useReorderPlan — số thứ tự gửi lên', () => {
 
         expect(mockToastError).toHaveBeenCalledWith('Trùng thứ tự');
         expect(result.current.isReorderDirty).toBe(true);
+    });
+});
+
+describe('useReorderPlan — làm mới sau khi lưu', () => {
+    it('dùng response cho ngày đang xem, đánh dấu cũ các danh sách khác', async () => {
+        const updated = {
+            machineId: 'machine-1',
+            machineCode: 'MC-01',
+            productionPlans: [plan('b', 1), plan('a', 2)],
+        };
+        service.reorderProductionPlans.mockResolvedValue([
+            { plannedDate: DATE, machines: [updated] },
+        ]);
+        const { queryClient, result } = setup([plan('a', 1), plan('b', 2)]);
+        const otherKeys = [
+            productionPlanQueryKeys.daily('2026-12-23'),
+            productionPlanQueryKeys.weekly('2026-12-21'),
+            productionPlanQueryKeys.monitorDaily(DATE),
+        ];
+        otherKeys.forEach((key) => queryClient.setQueryData(key, []));
+
+        await dragAndSave(result, [['b', 'a']]);
+
+        expect(queryClient.getQueryData(productionPlanQueryKeys.daily(DATE))).toEqual({
+            kind: 'daily',
+            content: [updated],
+        });
+        otherKeys.forEach((key) =>
+            expect(queryClient.getQueryState(key)?.isInvalidated).toBe(true)
+        );
     });
 });

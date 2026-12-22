@@ -45,15 +45,25 @@ const productionPayload = (actualQuantity: number): ProductionPlanWsPayload => (
     plannedQuantity: 500,
 });
 
+const onSequenceChanged = jest.fn();
+
 const renderMonitor = () =>
     renderHook(() =>
-        useProductionMonitor({ machineIds: ['machine-1'], dateIso: DATE, knownPlanIds })
+        useProductionMonitor({
+            machineIds: ['machine-1'],
+            dateIso: DATE,
+            knownPlanIds,
+            onSequenceChanged,
+        })
     );
+
+const manualTerminate = { fromStatus: 'PENDING', trigger: 'MANUAL' } as const;
 
 describe('useProductionMonitor', () => {
     beforeEach(() => {
         jest.useFakeTimers();
         mockSubscribe.mockReset();
+        onSequenceChanged.mockReset();
         mockSubscribe.mockReturnValue(() => {});
     });
 
@@ -115,5 +125,44 @@ describe('useProductionMonitor', () => {
         });
 
         expect(result.current.statusMap.size).toBe(0);
+    });
+
+    it('người khác kết thúc kế hoạch PENDING thì tải lại danh sách một lần cho cả lô', () => {
+        const { result } = renderMonitor();
+
+        send(statusPayload(manualTerminate));
+        send(statusPayload({ ...manualTerminate, productionPlanId: 'plan-2' }));
+        expect(onSequenceChanged).not.toHaveBeenCalled();
+        act(() => {
+            jest.advanceTimersByTime(500);
+        });
+
+        expect(onSequenceChanged).toHaveBeenCalledTimes(1);
+        expect(result.current.statusMap.get('plan-1')?.status).toBe('PARTIAL');
+    });
+
+    it('kết thúc kế hoạch PENDING của ngày khác vẫn tải lại vì đổi Seq máy của cả máy', () => {
+        const { result } = renderMonitor();
+
+        send(statusPayload({ ...manualTerminate, plannedDate: '2026-12-22' }));
+        act(() => {
+            jest.advanceTimersByTime(500);
+        });
+
+        expect(onSequenceChanged).toHaveBeenCalledTimes(1);
+        expect(result.current.statusMap.size).toBe(0);
+    });
+
+    it('reset counter và các chuyển trạng thái khác không tải lại danh sách', () => {
+        renderMonitor();
+
+        send(statusPayload());
+        send(statusPayload({ fromStatus: 'PENDING', toStatus: 'RUNNING', trigger: 'MQTT_RUN' }));
+        send(statusPayload({ fromStatus: 'PAUSE', trigger: 'MANUAL' }));
+        act(() => {
+            jest.advanceTimersByTime(500);
+        });
+
+        expect(onSequenceChanged).not.toHaveBeenCalled();
     });
 });

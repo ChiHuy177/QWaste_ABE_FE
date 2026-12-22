@@ -35,6 +35,7 @@ interface UseProductionMonitorOptions {
     dateIso: string;
 
     onUnknownPlan?: () => void;
+    onSequenceChanged?: () => void;
     knownPlanIds: Set<string>;
 }
 
@@ -53,6 +54,7 @@ export function useProductionMonitor({
     machineIds,
     dateIso,
     onUnknownPlan,
+    onSequenceChanged,
     knownPlanIds,
 }: UseProductionMonitorOptions): UseProductionMonitorReturn {
     const { wsService, isConnected } = useWebSocketContext();
@@ -64,6 +66,8 @@ export function useProductionMonitor({
     knownPlanIdsRef.current = knownPlanIds;
     const onUnknownPlanRef = useRef(onUnknownPlan);
     onUnknownPlanRef.current = onUnknownPlan;
+    const onSequenceChangedRef = useRef(onSequenceChanged);
+    onSequenceChangedRef.current = onSequenceChanged;
     const dateIsoRef = useRef(dateIso);
     dateIsoRef.current = dateIso;
     const lastUnknownRefetchRef = useRef(0);
@@ -71,9 +75,14 @@ export function useProductionMonitor({
     // Buffer các payload chờ flush — key = productionPlanId, value = payload mới nhất nhận được.
     const pendingRef = useRef<Map<string, PendingPlanUpdate>>(new Map());
     const flushTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const sequenceChangedRef = useRef(false);
 
     const flush = useCallback(() => {
         flushTimerRef.current = null;
+        if (sequenceChangedRef.current) {
+            sequenceChangedRef.current = false;
+            onSequenceChangedRef.current?.();
+        }
         const pending = pendingRef.current;
         if (pending.size === 0) return;
         pendingRef.current = new Map();
@@ -108,6 +117,12 @@ export function useProductionMonitor({
         setLastUpdate(new Date());
     }, []);
 
+    const scheduleFlush = useCallback(() => {
+        if (flushTimerRef.current == null) {
+            flushTimerRef.current = setTimeout(flush, FLUSH_INTERVAL_MS);
+        }
+    }, [flush]);
+
     const handleMessage = useCallback(
         (message: WebSocketMessage) => {
             const payload = message.payload as ProductionPlanWsPayload | undefined;
@@ -117,6 +132,15 @@ export function useProductionMonitor({
                 payload.type !== 'ProductionPlan_Production'
             )
                 return;
+            if (
+                payload.type === 'ProductionPlan_Status' &&
+                payload.fromStatus === 'PENDING' &&
+                payload.toStatus === 'PARTIAL' &&
+                payload.trigger === 'MANUAL'
+            ) {
+                sequenceChangedRef.current = true;
+                scheduleFlush();
+            }
             if (payload.plannedDate !== dateIsoRef.current) return;
 
             const pending = pendingRef.current.get(payload.productionPlanId);
@@ -136,9 +160,7 @@ export function useProductionMonitor({
                     ? { status: payload }
                     : { production: payload }),
             });
-            if (flushTimerRef.current == null) {
-                flushTimerRef.current = setTimeout(flush, FLUSH_INTERVAL_MS);
-            }
+            scheduleFlush();
 
             if (!knownPlanIdsRef.current.has(payload.productionPlanId)) {
                 const now = Date.now();
@@ -148,12 +170,13 @@ export function useProductionMonitor({
                 }
             }
         },
-        [flush]
+        [scheduleFlush]
     );
 
     // Đổi ngày theo dõi → status cũ không còn ý nghĩa; huỷ tick đang chờ flush của ngày cũ.
     useEffect(() => {
         pendingRef.current = new Map();
+        sequenceChangedRef.current = false;
         if (flushTimerRef.current != null) {
             clearTimeout(flushTimerRef.current);
             flushTimerRef.current = null;

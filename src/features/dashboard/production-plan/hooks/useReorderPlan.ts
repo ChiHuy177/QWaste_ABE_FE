@@ -164,6 +164,10 @@ export const useReorderPlan = ({
                     };
                 }
             );
+            queryClient.invalidateQueries({
+                queryKey: productionPlanQueryKeys.all,
+                refetchType: 'none',
+            });
             setStagedGroups(null);
             dispatch(productionPlanActions.clearDirtyMachines());
             toast.success(t('productionPlan.reorder.saveSuccess'));

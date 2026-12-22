@@ -91,6 +91,7 @@ export const useMonitorData = () => {
         dateIso: todayIso,
         knownPlanIds,
         onUnknownPlan: refresh,
+        onSequenceChanged: invalidatePlanQueries,
     });
 
     const mergeCacheRef = useRef(
