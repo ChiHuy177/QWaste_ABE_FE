@@ -2,6 +2,7 @@ import type { Machine } from '@/types/Machine';
 import type {
     ProductionPlanDailyMachineGroup,
     ProductionPlanListItem,
+    ProductionPlanMutationResponse,
     ProductionPlanStatus,
     ProductionPlanWeeklyMachineGroup,
     Schedule,
@@ -11,6 +12,23 @@ import type { MachineGroupVM, PlanRowVM } from '../components/types';
 export type RawPlanData =
     | { kind: 'daily'; content: ProductionPlanDailyMachineGroup[] }
     | { kind: 'weekly'; content: ProductionPlanWeeklyMachineGroup[] };
+
+export const applyPlanHasActiveChild = (
+    groups: ProductionPlanDailyMachineGroup[],
+    plan: Pick<ProductionPlanMutationResponse, 'productionPlanId' | 'hasActiveChild'>
+): ProductionPlanDailyMachineGroup[] =>
+    groups.map((group) =>
+        group.productionPlans.some((item) => item.productionPlanId === plan.productionPlanId)
+            ? {
+                  ...group,
+                  productionPlans: group.productionPlans.map((item) =>
+                      item.productionPlanId === plan.productionPlanId
+                          ? { ...item, hasActiveChild: plan.hasActiveChild }
+                          : item
+                  ),
+              }
+            : group
+    );
 
 // ─── Enrich machineName/spaceName (G2 — BE group response chỉ có machineId/Code) ───
 
@@ -111,6 +129,8 @@ export function mapDailyGroups(
                 actualQuantity: plan.actualQuantity,
                 status: plan.status,
                 sequence: plan.sequence,
+                sequenceNo: plan.sequenceNo,
+                hasActiveChild: plan.hasActiveChild,
                 isDeleted: plan.isDeleted,
             };
         });
@@ -189,6 +209,8 @@ export function mapWeeklyGroups(
                             actualQuantity: null,
                             status: plan.status,
                             sequence: null,
+                            sequenceNo: null,
+                            hasActiveChild: false,
                             isDeleted: true,
                         },
                         statusesByDay: new Array<ProductionPlanStatus | null>(7).fill(null),

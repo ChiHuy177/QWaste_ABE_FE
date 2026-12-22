@@ -37,6 +37,7 @@ import { useAppSelector } from '@/stores/hook';
 import {
     DailyTable,
     ImportModal,
+    IncidentConfirmModal,
     WeeklyTable,
     MachineMatrixTable,
     PlanFormModal,
@@ -51,6 +52,7 @@ import {
     useProductionPlanData,
     useReorderPlan,
     useTransferPlan,
+    type MonitorRowVM,
     type PlanFormValues,
 } from '@/features/dashboard/production-plan';
 import styles from '@/features/dashboard/production-plan/components/ProductionPlanTable.module.css';
@@ -204,6 +206,26 @@ export default function ProductionPlanPage() {
     }, [editDetail, modalState, selectedDate, todayIndex, currentMoldId]);
 
     const pendingDeleteProduct = actions.deleteState?.row ?? null;
+
+    const terminateRow = useMemo<MonitorRowVM | null>(() => {
+        const target = actions.terminateTarget;
+        if (!target) return null;
+        return {
+            productionPlanId: target.row.productionPlanId,
+            code: target.row.code,
+            name: target.row.name,
+            machineId: target.machineId,
+            machineCode: target.machineCode,
+            spaceName: '',
+            moldCode: target.row.moldCode,
+            plannedQuantity: target.row.schedule[todayIndex],
+            actualQuantity: target.row.actualQuantity,
+            status: target.row.status,
+            sequenceNo: target.row.sequenceNo,
+            hasActiveChild: target.row.hasActiveChild,
+            updatedAt: null,
+        };
+    }, [actions.terminateTarget, todayIndex]);
 
     const headerActions = (
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
@@ -512,6 +534,9 @@ export default function ProductionPlanPage() {
                             onRestore={actions.handleRestore}
                             onReorder={reorder.handleReorderProducts}
                             onTransferOpen={transfer.openTransfer}
+                            onTerminateOpen={actions.openTerminate}
+                            onContinue={actions.handleContinue}
+                            canContinue={actions.canContinue}
                         />
                     )}
                     {activeView === 'weekly' && (
@@ -570,6 +595,15 @@ export default function ProductionPlanPage() {
                     onConfirm={transfer.handleTransferConfirm}
                 />
             )}
+
+            <IncidentConfirmModal
+                open={!!terminateRow}
+                row={terminateRow}
+                molds={molds}
+                moldOptions={moldOptions}
+                onClose={actions.closeTerminate}
+                onDone={actions.invalidatePlanQueries}
+            />
 
             <Modal
                 title={t('productionPlan.deleteModal.title')}

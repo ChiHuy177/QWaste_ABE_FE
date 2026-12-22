@@ -56,7 +56,8 @@ export default function ProductionMonitoringPage() {
     const selectedRowId = useAppSelector((state) => state.productionPlanMonitor.selectedRowId);
     const incidentRowId = useAppSelector((state) => state.productionPlanMonitor.incidentRowId);
 
-    const { products, isLoading, refresh, isConnected, lastUpdate } = useMonitorData();
+    const { products, isLoading, refresh, invalidatePlanQueries, isConnected, lastUpdate } =
+        useMonitorData();
     const { molds, moldOptions } = useMoldOptions();
 
     const {
@@ -91,13 +92,20 @@ export default function ProductionMonitoringPage() {
     const openIncidentModal = useCallback(
         (row: MonitorRowVM) => {
             const isReadyToComplete =
-                row.actualQuantity !== null && row.actualQuantity >= row.plannedQuantity;
+                row.status === 'PAUSE' &&
+                row.actualQuantity !== null &&
+                row.actualQuantity >= row.plannedQuantity;
 
             if (isReadyToComplete) {
                 const hasCompletePerm =
                     can('complete', 'production_plan') || can('complete', 'production_monitoring');
                 if (!hasCompletePerm) {
                     checkPermission('complete', 'production_plan');
+                    return;
+                }
+            } else if (row.status === 'PARTIAL') {
+                if (!can('incident', 'production_plan') && !can('continue', 'production_plan')) {
+                    checkPermission('incident', 'production_plan');
                     return;
                 }
             } else {
@@ -254,15 +262,15 @@ export default function ProductionMonitoringPage() {
             </Row>
 
             {/* Search */}
-            <Flex align="center" gap={12} style={{ marginBottom: 16 }}>
+            <Flex align="center" gap={12} wrap="wrap" style={{ marginBottom: 16 }}>
                 <Search
                     placeholder={t('productionPlan.monitor.searchPlaceholder')}
                     allowClear
                     onSearch={setSearchText}
                     onChange={(e) => !e.target.value && setSearchText('')}
-                    style={{ width: 320 }}
+                    style={{ flex: '1 1 240px', maxWidth: 320 }}
                 />
-                <Text type="secondary" style={{ fontSize: 13 }}>
+                <Text type="secondary" style={{ fontSize: 13, whiteSpace: 'nowrap' }}>
                     {t('productionPlan.monitor.showing', {
                         count: filteredByKeyword.length,
                         total: products.length,
@@ -356,7 +364,7 @@ export default function ProductionMonitoringPage() {
                 moldOptions={moldOptions}
                 currentMoldId={incidentCurrentMoldId}
                 onClose={() => dispatch(productionPlanMonitorActions.closeIncidentModal())}
-                onDone={refresh}
+                onDone={invalidatePlanQueries}
             />
         </div>
     );

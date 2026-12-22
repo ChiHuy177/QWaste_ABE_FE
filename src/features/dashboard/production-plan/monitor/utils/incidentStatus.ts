@@ -21,3 +21,10 @@ export const getElapsedMinutes = (updatedAt: Date | null | undefined): number | 
     if (!updatedAt) return null;
     return Math.max(0, Math.round((Date.now() - updatedAt.getTime()) / 60000));
 };
+
+export const isPartialFollowUpAvailable = (
+    row: Pick<MonitorRowVM, 'status' | 'hasActiveChild' | 'plannedQuantity' | 'actualQuantity'>
+) =>
+    row.status === 'PARTIAL' &&
+    !row.hasActiveChild &&
+    (row.actualQuantity ?? 0) < row.plannedQuantity;

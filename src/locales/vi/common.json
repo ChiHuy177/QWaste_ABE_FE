@@ -543,7 +543,8 @@
             "MQTT_OFFLINE": "Mất kết nối máy",
             "MQTT_IDLE": "Máy chờ",
             "AUTO_ADVANCE": "Tự động chuyển",
-            "MANUAL": "Thao tác tay"
+            "MANUAL": "Thao tác tay",
+            "MQTT_RESET": "Reset counter"
         },
         "incidentReason": {
             "WAITING_MATERIALS": "Chờ nguyên liệu",
@@ -615,7 +616,11 @@
             "restore": "Khôi phục",
             "transfer": "Chuyển",
             "statusLockedHint": "Chỉ áp dụng cho kế hoạch đang chờ (PENDING)",
-            "viewHistory": "Xem lịch sử thực hiện"
+            "viewHistory": "Xem lịch sử thực hiện",
+            "terminate": "Kết thúc",
+            "defer": "Dời",
+            "continue": "Chạy tiếp",
+            "hasActiveChildHint": "Đã có kế hoạch con"
         },
         "panel": {
             "dailyTable": "Bảng ngày",
@@ -645,7 +650,8 @@
                 "avgShort": "T.bình",
                 "time": "Thời gian",
                 "status": "Trạng thái",
-                "actualPieces": "Số lượng thực tế"
+                "actualPieces": "Số lượng thực tế",
+                "sequenceNo": "Seq máy"
             },
             "pagination": {
                 "machineGroups": "Tổng {{total}} nhóm máy"
@@ -838,7 +844,8 @@
                 "legendPauseBad": "Tạm dừng — cần xử lý",
                 "legendPauseOk": "Tạm dừng — đã xác nhận",
                 "legendTodo": "Chờ làm",
-                "legendEmpty": "Trống lịch"
+                "legendEmpty": "Trống lịch",
+                "awaitingFollowUp": "Chờ dời / chạy tiếp"
             },
             "status": {
                 "TODO": "Chờ làm",
@@ -853,11 +860,11 @@
                 "alert": "Chọn một phương án xử lý. Hành động này sẽ ảnh hưởng đến hàng đợi sản xuất và log dữ liệu thực tế.",
                 "option1Title": "Kết thúc kế hoạch",
                 "option1UseCase": "Đơn hàng bị hủy, hoặc xưởng quyết định dừng vĩnh viễn",
-                "option1Desc": "Đóng kế hoạch hiện tại với trạng thái PARTIAL. Kế hoạch tiếp theo trong hàng đợi sẽ được kích hoạt.",
+                "option1Desc": "Chuyển kế hoạch chưa có sản phẩm sang PARTIAL và đưa ra khỏi hàng đợi. Các kế hoạch chờ phía sau được đánh số lại.",
                 "option1Warning": "Hành động không thể hoàn tác. Kế hoạch sẽ bị đóng với {{remaining}} cái chưa hoàn thành.",
                 "option2Title": "Hoãn / Chuyển kế hoạch",
                 "option2UseCase": "Khuôn hỏng nặng, máy sự cố dài hạn — cần dời sang ngày/máy khác",
-                "option2Desc": "Đóng kế hoạch hiện tại, tạo task mới với số lượng còn lại theo lịch mới.",
+                "option2Desc": "Kế hoạch gốc giữ PARTIAL. Tạo kế hoạch con với số lượng còn thiếu theo ngày, máy và khuôn mới.",
                 "option3Title": "Tạm dừng chờ sửa chữa ngắn hạn",
                 "option3UseCase": "Chờ vật tư, hiệu chỉnh nhỏ — máy sẽ resume sớm",
                 "option3Desc": "Giữ nguyên trạng thái PAUSE. Khi MQTT gửi tín hiệu tiếp theo, hệ thống tự chuyển về IN_PROGRESS.",
@@ -889,7 +896,10 @@
                 "readyToCompleteTitle": "Đã sản xuất đủ số lượng kế hoạch",
                 "readyToCompleteDesc": "Không cần báo sự cố cho trường hợp này — đánh dấu kế hoạch hoàn thành thay vì chọn 1 trong 3 phương án trên.",
                 "completeButton": "Đánh dấu hoàn thành",
-                "successComplete": "Kế hoạch {{code}} đã chuyển sang hoàn thành"
+                "successComplete": "Kế hoạch {{code}} đã chuyển sang hoàn thành",
+                "option4Title": "Chạy tiếp",
+                "option4UseCase": "Chạy phần còn thiếu ngay trên máy này, không cần nhập gì thêm",
+                "option4Desc": "Tạo kế hoạch con cho phần còn thiếu, cùng máy, cùng khuôn, đặt ở đầu hàng đợi của ngày sản xuất hiện tại. Kế hoạch gốc giữ PARTIAL."
             },
             "detail": {
                 "statusTrack": "Trạng thái hiện tại",
@@ -927,7 +937,14 @@
                     "sat": "T7",
                     "sun": "CN"
                 }
-            }
+            },
+            "followUpButton": "Dời / Chạy tiếp"
+        },
+        "continue": {
+            "confirmTitle": "Chạy tiếp kế hoạch {{code}}?",
+            "confirmDescription": "Tạo kế hoạch con cho {{remaining}} sản phẩm còn thiếu, cùng máy và khuôn, đặt ở đầu hàng đợi của ngày sản xuất hiện tại.",
+            "success": "Đã tạo kế hoạch con để chạy tiếp {{code}}",
+            "error": "Không thể chạy tiếp kế hoạch"
         }
     },
     "notFound": {
@@ -4504,6 +4521,14 @@
             "offline_pause": {
                 "title": "Kế hoạch tạm dừng do mất kết nối",
                 "content": "Kế hoạch sản xuất {1} đã tạm dừng vì máy {0} mất kết nối."
+            },
+            "reset_partial": {
+                "title": "Kế hoạch kết thúc chưa đủ số lượng",
+                "content": "Máy {0} đã reset counter, kế hoạch {1} kết thúc khi chưa đủ số lượng. Hãy chọn dời hoặc chạy tiếp."
+            },
+            "unmatched_sequence": {
+                "title": "Sequence không khớp kế hoạch",
+                "content": "Máy {0} đang chạy Sequence {1} nhưng không có kế hoạch nào mang số này. Sản lượng sẽ được gán khi có kế hoạch nhận số {1}."
             }
         },
         "order": {

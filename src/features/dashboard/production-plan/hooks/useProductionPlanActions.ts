@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
@@ -8,11 +9,9 @@ import { productionPlanActions } from '@/stores/ProductionPlanStore';
 import { useApiErrorHandler } from '@/hooks/useApiErrorHandler';
 import { usePermissionCheck } from '@/hooks/usePermissionCheck';
 import { ProductionPlanService } from '@/services/ProductionPlanService';
-import type {
-    ProductionPlanFormData,
-    ProductionPlanUpdateFormData,
-} from '@/types/ProductionPlan';
+import type { ProductionPlanFormData, ProductionPlanUpdateFormData } from '@/types/ProductionPlan';
 import { productionPlanQueryKeys } from './queryKeys';
+import { syncPlanHasActiveChild } from './planCache';
 import type {
     MachineGroupVM,
     PlanFormValues,
@@ -52,10 +51,12 @@ export const useProductionPlanActions = ({
     const deleteState = useAppSelector((state) => state.productionPlan.deleteState);
     const importModalOpen = useAppSelector((state) => state.productionPlan.importModalOpen);
     const isReorderDirty = dirtyMachineIds.length > 0;
+    const [terminateTarget, setTerminateTarget] = useState<PlanRowTarget | null>(null);
 
     const canCreate = checkPermissionSilent('create', 'production_plan');
     const canReorder = checkPermissionSilent('reorder', 'production_plan');
     const canImport = checkPermissionSilent('import', 'production_plan');
+    const canContinue = checkPermissionSilent('continue', 'production_plan');
 
     const invalidatePlanQueries = () =>
         queryClient.invalidateQueries({ queryKey: productionPlanQueryKeys.all });
@@ -83,7 +84,8 @@ export const useProductionPlanActions = ({
     const closeModal = () => dispatch(productionPlanActions.closeModal());
 
     const createMutation = useMutation({
-        mutationFn: (data: ProductionPlanFormData) => ProductionPlanService.createProductionPlan(data),
+        mutationFn: (data: ProductionPlanFormData) =>
+            ProductionPlanService.createProductionPlan(data),
         onSuccess: async () => {
             toast.success(t('productionPlan.form.createSuccess'));
             closeModal();
@@ -171,8 +173,44 @@ export const useProductionPlanActions = ({
         restoreMutation.mutate(target.row.productionPlanId);
     };
 
+    const openTerminate = (target: PlanRowTarget) => {
+        if (blockIfReorderDirty()) return;
+        if (!checkPermission('incident', 'production_plan')) return;
+        setTerminateTarget(target);
+    };
+
+    const continueMutation = useMutation({
+        mutationFn: (productionPlanId: string) =>
+            ProductionPlanService.continueProductionPlan(productionPlanId),
+        onSuccess: async (result) => {
+            syncPlanHasActiveChild(queryClient, result.originalProductionPlan);
+            toast.success(
+                t('productionPlan.continue.success', {
+                    code: result.originalProductionPlan.productionPlanCode,
+                })
+            );
+            await invalidatePlanQueries();
+        },
+        onError: (error) =>
+            handleError(error, {
+                fallbackKey: 'productionPlan.continue.error',
+                showServerMessageStatuses: [400],
+            }),
+    });
+
+    const handleContinue = async (target: PlanRowTarget) => {
+        if (blockIfReorderDirty()) return;
+        if (!checkPermission('continue', 'production_plan')) return;
+        try {
+            await continueMutation.mutateAsync(target.row.productionPlanId);
+        } catch {
+            return;
+        }
+    };
+
     return {
         canCreate,
+        canContinue,
         canReorder,
         canImport,
         isReorderDirty,
@@ -188,6 +226,10 @@ export const useProductionPlanActions = ({
         deleting: deleteMutation.isPending,
         cancelDelete: () => dispatch(productionPlanActions.setDeleteState(null)),
         handleRestore,
+        handleContinue,
+        terminateTarget,
+        openTerminate,
+        closeTerminate: () => setTerminateTarget(null),
         invalidatePlanQueries,
         importModalOpen,
         openImportModal: () => dispatch(productionPlanActions.setImportModalOpen(true)),

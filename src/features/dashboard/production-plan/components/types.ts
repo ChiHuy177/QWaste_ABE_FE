@@ -10,7 +10,6 @@ export type { Schedule } from '@/types/ProductionPlan';
 
 // ─── View-model từ dữ liệu BE (thay ProductionLine/ProductionProduct mock) ───
 
-
 /**
  * Một dòng sản phẩm trên bảng daily/weekly/matrix.
  *
@@ -41,6 +40,8 @@ export interface PlanRowVM {
     status: ProductionPlanStatus;
     /** Weekly: min sequence khác null giữa các ngày. */
     sequence: number | null;
+    sequenceNo: number | null;
+    hasActiveChild: boolean;
     /** Weekly: true khi TẤT CẢ plan cấu thành đã soft-delete. */
     isDeleted: boolean;
 }
@@ -68,6 +69,8 @@ export interface MonitorRowVM {
     plannedQuantity: number;
     actualQuantity: number | null;
     status: ProductionPlanStatus;
+    sequenceNo: number | null;
+    hasActiveChild: boolean;
     updatedAt: Date | null;
     /**
      * Trigger của lần đổi status gần nhất qua WS (chỉ có trong phiên đang mở, fetch REST

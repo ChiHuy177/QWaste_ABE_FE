@@ -57,6 +57,8 @@ export const useMonitorData = () => {
                     plannedQuantity: product.schedule[0],
                     actualQuantity: product.actualQuantity,
                     status: product.status,
+                    sequenceNo: product.sequenceNo,
+                    hasActiveChild: product.hasActiveChild,
                     updatedAt: null,
                 }))
         );
@@ -68,6 +70,11 @@ export const useMonitorData = () => {
                 queryKey: productionPlanQueryKeys.monitorDaily(todayIso),
             }),
         [queryClient, todayIso]
+    );
+
+    const invalidatePlanQueries = useCallback(
+        () => queryClient.invalidateQueries({ queryKey: productionPlanQueryKeys.all }),
+        [queryClient]
     );
 
     const machineIds = useMemo(
@@ -84,6 +91,7 @@ export const useMonitorData = () => {
         dateIso: todayIso,
         knownPlanIds,
         onUnknownPlan: refresh,
+        onSequenceChanged: invalidatePlanQueries,
     });
 
     const mergeCacheRef = useRef(
@@ -120,6 +128,7 @@ export const useMonitorData = () => {
         products,
         isLoading: baseRowsQuery.isLoading || baseRowsQuery.isFetching,
         refresh,
+        invalidatePlanQueries,
         isConnected,
         lastUpdate,
     };

@@ -1,13 +1,15 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Button, Empty, Pagination, Table, Tag, Tooltip } from 'antd';
+import { Button, Empty, Pagination, Popconfirm, Table, Tag, Tooltip } from 'antd';
 import type { ColumnsType } from 'antd/es/table';
 import {
     DeleteOutlined,
     EditOutlined,
     HistoryOutlined,
     HolderOutlined,
+    PlayCircleOutlined,
+    StopOutlined,
     SwapOutlined,
     UndoOutlined,
 } from '@ant-design/icons';
@@ -83,6 +85,9 @@ interface DailyTableProps {
     onReorder: (machineId: string, activeRowKey: string, overRowKey: string) => void;
     /** Mở modal lưới tuần chuyển máy/lịch (hướng 1) — single instance, render ở page cha. */
     onTransferOpen: (target: PlanRowTarget) => void;
+    onTerminateOpen: (target: PlanRowTarget) => void;
+    onContinue: (target: PlanRowTarget) => Promise<void>;
+    canContinue?: boolean;
 }
 
 const matchMachineFilter = (group: MachineGroupVM, normalizedFilter: string) =>
@@ -91,9 +96,8 @@ const matchMachineFilter = (group: MachineGroupVM, normalizedFilter: string) =>
     group.machineName.toLowerCase().includes(normalizedFilter) ||
     group.spaceName.toLowerCase().includes(normalizedFilter);
 
-// BE /reorder chỉ cho phép đổi sequence của plan PENDING/PAUSE — status khác khóa kéo-thả.
-const isReorderableStatus = (status: ProductionPlanStatus) =>
-    status === 'PENDING' || status === 'PAUSE';
+// BE /reorder chỉ cho phép đổi sequence của plan PENDING — status khác khóa kéo-thả.
+const isReorderableStatus = (status: ProductionPlanStatus) => status === 'PENDING';
 
 const toTarget = (record: ProductFlatRow): PlanRowTarget => ({
     machineId: record.machineId,
@@ -115,6 +119,9 @@ export default function DailyTable({
     onRestore,
     onReorder,
     onTransferOpen,
+    onTerminateOpen,
+    onContinue,
+    canContinue = false,
 }: DailyTableProps) {
     const { t } = useTranslation();
     const sensors = useSensors(
@@ -290,6 +297,15 @@ export default function DailyTable({
                         },
                     },
                     {
+                        title: t('productionPlan.table.headers.sequenceNo'),
+                        key: 'sequenceNo',
+                        width: 110,
+                        align: 'center',
+                        onCell: anchorCell,
+                        render: (_, record) =>
+                            record.type === 'product' ? (record.sequenceNo ?? '—') : null,
+                    },
+                    {
                         title: t('productionPlan.table.headers.productName'),
                         key: 'name',
                         width: 380,
@@ -361,7 +377,7 @@ export default function DailyTable({
                     {
                         title: '',
                         key: 'actions',
-                        width: 120,
+                        width: 160,
                         align: 'right',
                         onCell: anchorCell,
                         render: (_, record) => {
@@ -389,26 +405,80 @@ export default function DailyTable({
                             }
 
                             // BE: update/delete chỉ cho PENDING (409 khác); transfer cho phép
-                            // PENDING (/move) và PAUSE (/incident/defer) — status khác thì ẩn.
+                            // PENDING (/move) và PARTIAL còn thiếu (/incident/defer).
                             const isPending = record.status === 'PENDING';
-                            const isPause = record.status === 'PAUSE';
-                            const isFinished =
-                                record.status === 'COMPLETE' || record.status === 'PARTIAL';
                             const canEdit = !actionsLocked && isPending;
                             const canDelete = !actionsLocked && isPending;
-                            const canTransfer = !actionsLocked && (isPending || isPause);
                             const statusLockedHint = t('productionPlan.actions.statusLockedHint');
+                            const historyButton = (
+                                <Tooltip title={t('productionPlan.actions.viewHistory')}>
+                                    <Button
+                                        type="text"
+                                        icon={<HistoryOutlined />}
+                                        onClick={() => setHistoryTarget(record)}
+                                    />
+                                </Tooltip>
+                            );
 
-                            if (isFinished) {
+                            if (record.status === 'COMPLETE') {
+                                return <div className={styles.actions}>{historyButton}</div>;
+                            }
+
+                            if (record.status === 'PARTIAL') {
+                                const remaining =
+                                    record.schedule[todayIndex] - (record.actualQuantity ?? 0);
+                                if (remaining <= 0) {
+                                    return <div className={styles.actions}>{historyButton}</div>;
+                                }
+                                const followUpLocked = actionsLocked || record.hasActiveChild;
+                                const followUpHint = actionsLocked
+                                    ? lockedHint
+                                    : record.hasActiveChild
+                                      ? t('productionPlan.actions.hasActiveChildHint')
+                                      : undefined;
                                 return (
                                     <div className={styles.actions}>
-                                        <Tooltip title={t('productionPlan.actions.viewHistory')}>
+                                        <Tooltip
+                                            title={
+                                                followUpHint ?? t('productionPlan.actions.defer')
+                                            }
+                                        >
                                             <Button
                                                 type="text"
-                                                icon={<HistoryOutlined />}
-                                                onClick={() => setHistoryTarget(record)}
+                                                icon={<SwapOutlined />}
+                                                disabled={followUpLocked}
+                                                onClick={() => onTransferOpen(target)}
                                             />
                                         </Tooltip>
+                                        {canContinue && (
+                                            <Popconfirm
+                                                title={t('productionPlan.continue.confirmTitle', {
+                                                    code: record.code,
+                                                })}
+                                                description={t(
+                                                    'productionPlan.continue.confirmDescription',
+                                                    { remaining }
+                                                )}
+                                                okText={t('productionPlan.actions.continue')}
+                                                cancelText={t('common.cancel')}
+                                                disabled={followUpLocked}
+                                                onConfirm={() => onContinue(target)}
+                                            >
+                                                <Tooltip
+                                                    title={
+                                                        followUpHint ??
+                                                        t('productionPlan.actions.continue')
+                                                    }
+                                                >
+                                                    <Button
+                                                        type="text"
+                                                        icon={<PlayCircleOutlined />}
+                                                        disabled={followUpLocked}
+                                                    />
+                                                </Tooltip>
+                                            </Popconfirm>
+                                        )}
+                                        {historyButton}
                                     </div>
                                 );
                             }
@@ -448,12 +518,22 @@ export default function DailyTable({
                                             onClick={() => onDelete(target)}
                                         />
                                     </Tooltip>
-                                    {canTransfer && (
+                                    {canEdit && (
                                         <Tooltip title={t('productionPlan.actions.transfer')}>
                                             <Button
                                                 type="text"
                                                 icon={<SwapOutlined />}
                                                 onClick={() => onTransferOpen(target)}
+                                            />
+                                        </Tooltip>
+                                    )}
+                                    {canEdit && (
+                                        <Tooltip title={t('productionPlan.actions.terminate')}>
+                                            <Button
+                                                danger
+                                                type="text"
+                                                icon={<StopOutlined />}
+                                                onClick={() => onTerminateOpen(target)}
                                             />
                                         </Tooltip>
                                     )}
@@ -466,12 +546,15 @@ export default function DailyTable({
         ],
         [
             actionsLocked,
+            canContinue,
             canReorder,
             dateLabel,
             isMobile,
+            onContinue,
             onDelete,
             onEdit,
             onRestore,
+            onTerminateOpen,
             onTransferOpen,
             t,
             todayIndex,
@@ -494,6 +577,8 @@ export default function DailyTable({
             plannedQuantity: historyTarget.schedule[todayIndex],
             actualQuantity: historyTarget.actualQuantity,
             status: historyTarget.status,
+            sequenceNo: historyTarget.sequenceNo,
+            hasActiveChild: historyTarget.hasActiveChild,
             updatedAt: null,
         };
     }, [historyTarget, todayIndex]);

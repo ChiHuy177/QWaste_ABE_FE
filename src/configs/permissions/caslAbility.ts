@@ -22,6 +22,7 @@ export const ACTIONS = [
     'move',
     'reset',
     'complete',
+    'continue',
 ] as const;
 
 export type Action = (typeof ACTIONS)[number];

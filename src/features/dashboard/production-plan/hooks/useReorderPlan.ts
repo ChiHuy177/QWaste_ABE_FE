@@ -19,17 +19,16 @@ import { productionPlanQueryKeys } from './queryKeys';
 import type { MachineGroupVM, PlanRowVM } from '../components/types';
 import type { RawPlanData } from './useProductionPlanData';
 
-const moveArrayItem = <T,>(items: T[], fromIndex: number, toIndex: number) => {
+const moveArrayItem = <T>(items: T[], fromIndex: number, toIndex: number) => {
     const nextItems = [...items];
     const [movedItem] = nextItems.splice(fromIndex, 1);
     nextItems.splice(toIndex, 0, movedItem);
     return nextItems;
 };
 
-// BE /reorder chỉ cho phép đổi sequence của plan PENDING/PAUSE — plan status khác
-// phải giữ nguyên vị trí tuyệt đối, chỉ hoán vị các plan PENDING/PAUSE với nhau.
-const isReorderableStatus = (status: PlanRowVM['status']) =>
-    status === 'PENDING' || status === 'PAUSE';
+// BE /reorder chỉ cho phép đổi sequence của plan PENDING — plan status khác
+// phải giữ nguyên vị trí tuyệt đối, chỉ hoán vị các plan PENDING với nhau.
+const isReorderableStatus = (status: PlanRowVM['status']) => status === 'PENDING';
 
 const reorderActiveProducts = (
     activeProducts: PlanRowVM[],
@@ -125,7 +124,9 @@ export const useReorderPlan = ({
                     productionPlanId: product.productionPlanId,
                     sequence: index + 1,
                 }))
-                .filter((item) => baselineSequenceById.get(item.productionPlanId) !== item.sequence);
+                .filter(
+                    (item) => baselineSequenceById.get(item.productionPlanId) !== item.sequence
+                );
 
             if (productionPlans.length > 0) {
                 machines.push({ machineId: group.machineId, productionPlans });
@@ -140,10 +141,7 @@ export const useReorderPlan = ({
         dispatch(productionPlanActions.clearDirtyMachines());
     }, [dispatch]);
 
-    const {
-        mutateAsync: saveReorderAsync,
-        isPending: savingReorder,
-    } = useMutation({
+    const { mutateAsync: saveReorderAsync, isPending: savingReorder } = useMutation({
         mutationFn: (days: ProductionPlanReorderDayGroup[]) =>
             ProductionPlanService.reorderProductionPlans(days),
         onSuccess: (response) => {
@@ -166,6 +164,10 @@ export const useReorderPlan = ({
                     };
                 }
             );
+            queryClient.invalidateQueries({
+                queryKey: productionPlanQueryKeys.all,
+                refetchType: 'none',
+            });
             setStagedGroups(null);
             dispatch(productionPlanActions.clearDirtyMachines());
             toast.success(t('productionPlan.reorder.saveSuccess'));
