@@ -319,15 +319,8 @@ export const useMonitorColumns = ({
         [columns, pauseActionColumn]
     );
 
-    const todoColumns: ColumnsType<MonitorFlatRow> = useMemo(
+    const planColumns: ColumnsType<MonitorFlatRow> = useMemo(
         () => [...columns, planActionColumn],
-        [columns, planActionColumn]
-    );
-
-    // Actual piece chỉ có ý nghĩa theo dõi tiến độ cho TODO/IN_PROGRESS/PAUSE — plan COMPLETE
-    // đã đóng nên bỏ cột này khỏi bảng nhóm đó (xem lại qua ProductDetailModal thay vì bảng).
-    const completeColumns: ColumnsType<MonitorFlatRow> = useMemo(
-        () => [...columns.filter((column) => column.key !== 'actual'), planActionColumn],
         [columns, planActionColumn]
     );
 
@@ -374,11 +367,9 @@ export const useMonitorColumns = ({
                                 columns={
                                     status === 'PAUSE'
                                         ? pauseColumns
-                                        : status === 'COMPLETE'
-                                          ? completeColumns
-                                          : status === 'TODO'
-                                            ? todoColumns
-                                            : columns
+                                        : status === 'COMPLETE' || status === 'TODO'
+                                          ? planColumns
+                                          : columns
                                 }
                                 dataSource={groupedFlatRows[status]}
                                 loading={loading}
@@ -419,8 +410,7 @@ export const useMonitorColumns = ({
             columns,
             loading,
             pauseColumns,
-            todoColumns,
-            completeColumns,
+            planColumns,
             onSelectRow,
             t,
             token,
