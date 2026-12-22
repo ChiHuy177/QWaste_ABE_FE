@@ -1,4 +1,8 @@
-export { getErrorTableColumns, type ErrorTableColumnProps } from './components/Columns';
+export {
+    getErrorTableColumns,
+    getTintedIncidentIds,
+    type ErrorTableColumnProps,
+} from './components/Columns';
 
 export { ErrorInfoBar, type ErrorInfoBarProps } from './components/ErrorInfoBar';
 

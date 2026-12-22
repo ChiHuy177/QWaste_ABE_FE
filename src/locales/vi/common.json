@@ -5087,6 +5087,9 @@
                 "incidentCode": "Mã sự cố",
                 "machine": "Thiết bị gặp sự cố",
                 "location": "Vị trí lắp đặt",
+                "businessDate": "Ngày sản xuất",
+                "errorType": "Loại lỗi",
+                "mold": "Khuôn",
                 "severity": "Mức độ",
                 "status": "Trạng thái",
                 "startTime": "Giờ bắt đầu",
@@ -5099,12 +5102,13 @@
             "ongoingBadge": "Đang diễn ra",
             "waitingUpdateBadge": "Chờ cập nhật",
             "resolvedBadge": "Đã xử lý",
+            "longStopBadge": "Dừng quá 12 giờ",
+            "noErrorTypeYet": "Chưa chọn loại lỗi",
             "unresolved": "Chưa hoàn thành",
             "noResolutionYet": "Chưa cập nhật hướng xử lý",
             "noCauseYet": "Chưa cập nhật nguyên nhân",
             "viewDetail": "Chi tiết sự cố",
             "edit": "Cập nhật nguyên nhân & hướng xử lý",
-            "cannotUpdateOngoing": "Không thể cập nhật khi máy đang trong tình trạng lỗi",
             "delete": "Xóa",
             "confirmDelete": "Bạn có chắc chắn muốn xóa bản ghi sự cố này không?",
             "empty": "Không có dữ liệu sự cố phù hợp với bộ lọc"
@@ -5117,7 +5121,6 @@
             "location": "Vị trí lắp đặt",
             "incidentInfo": "Thông tin sự cố",
             "updateSection": "Nội dung xử lý sự cố",
-            "causeRequired": "Vui lòng nhập nguyên nhân sự cố (tối đa 2000 ký tự)",
             "machine": "Thiết bị gặp sự cố",
             "selectMachine": "Chọn máy móc",
             "startTime": "Thời gian bắt đầu sự cố",
@@ -5126,6 +5129,11 @@
             "severity": "Mức độ nghiêm trọng",
             "status": "Trạng thái xử lý",
             "cause": "Nguyên nhân gốc rễ",
+            "errorTypePlaceholder": "Chọn loại lỗi",
+            "moldPlaceholder": "Chọn khuôn",
+            "moldRequired": "Vui lòng chọn khuôn khi loại lỗi là lỗi khuôn",
+            "moldLoadError": "Không thể tải danh sách khuôn",
+            "copiedFrom": "Tự điền từ {{code}}",
             "causePlaceholder": "Mô tả cụ thể hiện tượng và nguyên nhân gốc rễ gây lỗi...",
             "resolution": "Hướng xử lý",
             "resolutionPlaceholder": "Mô tả chi tiết các bước xử lý kỹ thuật hoặc phương án đã thực hiện...",
@@ -5141,6 +5149,8 @@
         "drawer": {
             "title": "Chi Tiết Sự Cố",
             "basicInfo": "Thông tin thiết bị & Vị trí",
+            "groupIncidents": "Lần dừng này gồm {{total}} sự cố",
+            "fetchError": "Không thể tải chi tiết sự cố",
             "timeAndDuration": "Thời gian & Thời lượng dừng máy",
             "analysisAndAction": "Nguyên nhân gốc rễ & Hướng xử lý",
             "auditInfo": "Thông tin kiểm toán",
@@ -5169,9 +5179,18 @@
             "medium": "Trung bình",
             "low": "Nhẹ"
         },
+        "errorTypes": {
+            "MACHINE": "Lỗi máy",
+            "MOLD": "Lỗi khuôn"
+        },
+        "endReasons": {
+            "MACHINE_RUN": "Máy chạy lại",
+            "SHIFT_END": "Kết thúc ca"
+        },
         "statuses": {
             "IN_PROGRESS": "Chờ cập nhật",
             "RESOLVED": "Đã xử lý",
+            "CANCELLED": "Đã hủy",
             "ongoing": "Đang diễn ra",
             "waitingUpdate": "Chờ cập nhật",
             "resolved": "Đã xử lý",

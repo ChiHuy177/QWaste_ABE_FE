@@ -23,7 +23,26 @@ export interface ErrorTableColumnProps {
     page?: number;
     pageSize?: number;
     ability?: AppAbility;
+    shiftNames?: Map<number, string>;
+    tintedIncidentIds?: Set<string>;
 }
+
+export const getTintedIncidentIds = (incidents: MachineIncidentItem[]): Set<string> => {
+    const tinted = new Set<string>();
+    let isTinted = true;
+    let previousGroupId: string | null = null;
+
+    incidents.forEach((incident) => {
+        const groupId = incident.stopGroupId || incident.machineIncidentId;
+        if (groupId !== previousGroupId) {
+            isTinted = !isTinted;
+            previousGroupId = groupId;
+        }
+        if (isTinted) tinted.add(incident.machineIncidentId);
+    });
+
+    return tinted;
+};
 
 export const getErrorTableColumns = ({
     token,
@@ -35,6 +54,8 @@ export const getErrorTableColumns = ({
     page = 0,
     pageSize = 10,
     ability,
+    shiftNames,
+    tintedIncidentIds,
 }: ErrorTableColumnProps): ColumnsType<MachineIncidentItem> => {
     const canUpdate = ability ? ability.can('update', 'machine_incident') : true;
     const formatDuration = (minutes: number | null) => {
@@ -53,6 +74,14 @@ export const getErrorTableColumns = ({
     };
 
     const getStatusTag = (record: MachineIncidentItem) => {
+        if (record.status === 'CANCELLED') {
+            return (
+                <Tag style={{ margin: 0, fontWeight: 500 }}>
+                    {t('errorManagement.statuses.CANCELLED')}
+                </Tag>
+            );
+        }
+
         // Ongoing error happening right now
         if (!record.endTime) {
             return (
@@ -137,6 +166,22 @@ export const getErrorTableColumns = ({
             ),
         },
         {
+            title: () => t('errorManagement.table.columns.businessDate'),
+            dataIndex: 'businessDate',
+            key: 'businessDate',
+            width: 140,
+            render: (businessDate: string | null, record) => (
+                <Space orientation="vertical" size={2}>
+                    <Text style={{ fontSize: 13 }}>{businessDate || '—'}</Text>
+                    {shiftNames?.get(record.shiftFilterId) && (
+                        <Text type="secondary" style={{ fontSize: 12 }}>
+                            {shiftNames.get(record.shiftFilterId)}
+                        </Text>
+                    )}
+                </Space>
+            ),
+        },
+        {
             title: () => t('errorManagement.table.columns.startTime'),
             dataIndex: 'startTime',
             key: 'startTime',
@@ -148,7 +193,8 @@ export const getErrorTableColumns = ({
             dataIndex: 'endTime',
             key: 'endTime',
             width: 160,
-            render: (time: string | null) => {
+            render: (time: string | null, record) => {
+                if (!time && record.status === 'CANCELLED') return '—';
                 if (!time) {
                     return (
                         <Tag color="error" style={{ margin: 0, fontWeight: 500 }}>
@@ -156,7 +202,16 @@ export const getErrorTableColumns = ({
                         </Tag>
                     );
                 }
-                return <Text style={{ fontSize: 13 }}>{formatDateTime(time)}</Text>;
+                return (
+                    <Space orientation="vertical" size={2}>
+                        <Text style={{ fontSize: 13 }}>{formatDateTime(time)}</Text>
+                        {record.endReason && (
+                            <Text type="secondary" style={{ fontSize: 12 }}>
+                                {t(`errorManagement.endReasons.${record.endReason}`)}
+                            </Text>
+                        )}
+                    </Space>
+                );
             },
         },
         {
@@ -165,6 +220,7 @@ export const getErrorTableColumns = ({
             key: 'durationMinutes',
             width: 110,
             render: (minutes: number | null, record) => {
+                if (minutes === null && record.status === 'CANCELLED') return '—';
                 if (!record.endTime || minutes === null) {
                     return (
                         <Tag color="error" style={{ margin: 0, fontWeight: 500 }}>
@@ -180,6 +236,31 @@ export const getErrorTableColumns = ({
                     </Tag>
                 );
             },
+        },
+        {
+            title: () => t('errorManagement.table.columns.errorType'),
+            dataIndex: 'errorType',
+            key: 'errorType',
+            width: 130,
+            render: (errorType: MachineIncidentItem['errorType']) =>
+                errorType ? (
+                    <Text style={{ fontSize: 13 }}>
+                        {t(`errorManagement.errorTypes.${errorType}`)}
+                    </Text>
+                ) : (
+                    <Text type="secondary" italic style={{ fontSize: 13 }}>
+                        {t('errorManagement.table.noErrorTypeYet')}
+                    </Text>
+                ),
+        },
+        {
+            title: () => t('errorManagement.table.columns.mold'),
+            dataIndex: 'moldCode',
+            key: 'moldCode',
+            width: 120,
+            render: (moldCode: string | null) => (
+                <Text style={{ fontSize: 13 }}>{moldCode || '—'}</Text>
+            ),
         },
         {
             title: () => t('errorManagement.table.columns.cause'),
@@ -250,8 +331,17 @@ export const getErrorTableColumns = ({
         {
             title: () => t('errorManagement.table.columns.status'),
             key: 'status',
-            width: 130,
-            render: (_, record) => getStatusTag(record),
+            width: 160,
+            render: (_, record) => (
+                <Space orientation="vertical" size={4}>
+                    {getStatusTag(record)}
+                    {record.longStopAt && (
+                        <Tag color="error" style={{ margin: 0, fontWeight: 500 }}>
+                            {t('errorManagement.table.longStopBadge')}
+                        </Tag>
+                    )}
+                </Space>
+            ),
         },
         {
             title: () => t('errorManagement.table.columns.actions'),
@@ -260,8 +350,6 @@ export const getErrorTableColumns = ({
             align: 'center',
             fixed: isMobile ? undefined : 'right',
             render: (_, record) => {
-                const isOngoing = !record.endTime;
-
                 return (
                     <Space size="small">
                         <Tooltip title={t('errorManagement.table.viewDetail')}>
@@ -273,23 +361,14 @@ export const getErrorTableColumns = ({
                             />
                         </Tooltip>
 
-                        {canUpdate && (
-                            <Tooltip
-                                title={
-                                    isOngoing
-                                        ? t('errorManagement.table.cannotUpdateOngoing')
-                                        : t('errorManagement.table.edit')
-                                }
-                            >
-                                <span>
-                                    <Button
-                                        type="primary"
-                                        icon={<EditOutlined />}
-                                        disabled={isOngoing}
-                                        onClick={() => !isOngoing && onEdit(record)}
-                                        aria-label={t('errorManagement.table.edit')}
-                                    />
-                                </span>
+                        {canUpdate && record.status !== 'CANCELLED' && (
+                            <Tooltip title={t('errorManagement.table.edit')}>
+                                <Button
+                                    type="primary"
+                                    icon={<EditOutlined />}
+                                    onClick={() => onEdit(record)}
+                                    aria-label={t('errorManagement.table.edit')}
+                                />
                             </Tooltip>
                         )}
                     </Space>
@@ -303,7 +382,13 @@ export const getErrorTableColumns = ({
         onCell: (record: MachineIncidentItem) => {
             const isTarget = isRowHighlighted?.(record);
             const userCell = col.onCell ? col.onCell(record) : {};
-            if (!isTarget) return userCell;
+            if (!isTarget) {
+                if (!tintedIncidentIds?.has(record.machineIncidentId)) return userCell;
+                return {
+                    ...userCell,
+                    style: { ...userCell?.style, backgroundColor: token.colorBgLayout },
+                };
+            }
 
             return {
                 ...userCell,

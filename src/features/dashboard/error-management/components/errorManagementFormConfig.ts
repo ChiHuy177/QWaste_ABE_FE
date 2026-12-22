@@ -1,16 +1,44 @@
+import type { ReactNode } from 'react';
 import { TFunction } from 'i18next';
 import { FormFieldConfig } from '@/components/shared/FormModal/types';
 
 export const VALIDATION_CONFIG = Object.freeze({
-    ROOT_CAUSE: { required: true, maxLength: 2000 },
+    ROOT_CAUSE: { required: false, maxLength: 2000 },
     RESOLUTION: { required: false, maxLength: 2000 },
 });
 
 export const getErrorManagementFormFields = (
     t: TFunction,
-    _mode: 'create' | 'edit' = 'edit'
+    _mode: 'create' | 'edit' = 'edit',
+    renderMoldSelect?: () => ReactNode
 ): FormFieldConfig[] => {
     return [
+        {
+            name: 'errorType',
+            label: t('errorManagement.table.columns.errorType'),
+            type: 'select',
+            placeholder: t('errorManagement.modal.errorTypePlaceholder'),
+            allowClear: true,
+            options: [
+                { value: 'MACHINE', label: t('errorManagement.errorTypes.MACHINE') },
+                { value: 'MOLD', label: t('errorManagement.errorTypes.MOLD') },
+            ],
+            span: { xs: 24, sm: 12 },
+        },
+        {
+            name: 'moldId',
+            label: t('errorManagement.table.columns.mold'),
+            type: 'custom',
+            dependencies: ['errorType'],
+            renderCustom: renderMoldSelect,
+            rules: [
+                ({ getFieldValue }) => ({
+                    required: getFieldValue('errorType') === 'MOLD',
+                    message: t('errorManagement.modal.moldRequired'),
+                }),
+            ],
+            span: { xs: 24, sm: 12 },
+        },
         {
             name: 'rootCause',
             label: t('errorManagement.modal.cause'),
@@ -21,10 +49,6 @@ export const getErrorManagementFormFields = (
             rows: 4,
             showCount: true,
             rules: [
-                {
-                    required: VALIDATION_CONFIG.ROOT_CAUSE.required,
-                    message: t('errorManagement.modal.causeRequired'),
-                },
                 {
                     max: VALIDATION_CONFIG.ROOT_CAUSE.maxLength,
                     message: t('common.maxLength', {

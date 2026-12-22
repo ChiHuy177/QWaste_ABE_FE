@@ -5043,6 +5043,9 @@
                 "incidentCode": "Incident Code",
                 "machine": "Affected Machine",
                 "location": "Location",
+                "businessDate": "Production Date",
+                "errorType": "Error Type",
+                "mold": "Mold",
                 "severity": "Severity",
                 "status": "Status",
                 "startTime": "Start Time",
@@ -5055,12 +5058,13 @@
             "ongoingBadge": "Ongoing",
             "waitingUpdateBadge": "Awaiting Update",
             "resolvedBadge": "Resolved",
+            "longStopBadge": "Stopped over 12 hours",
+            "noErrorTypeYet": "Error type pending",
             "unresolved": "In Progress",
             "noResolutionYet": "Resolution pending",
             "noCauseYet": "Cause pending",
             "viewDetail": "Incident Details",
             "edit": "Update Root Cause & Resolution",
-            "cannotUpdateOngoing": "Cannot update while machine is actively in error",
             "delete": "Delete",
             "confirmDelete": "Are you sure you want to delete this incident record?",
             "empty": "No incident records found matching current filters"
@@ -5073,7 +5077,6 @@
             "location": "Installation Location",
             "incidentInfo": "Incident Information",
             "updateSection": "Incident Handling Details",
-            "causeRequired": "Please enter the root cause of the incident (max 2000 characters)",
             "machine": "Affected Machine",
             "selectMachine": "Select equipment",
             "startTime": "Incident Start Time",
@@ -5082,6 +5085,11 @@
             "severity": "Severity Level",
             "status": "Incident Status",
             "cause": "Root Cause Description",
+            "errorTypePlaceholder": "Select error type",
+            "moldPlaceholder": "Select mold",
+            "moldRequired": "Please select a mold when the error type is mold error",
+            "moldLoadError": "Failed to load molds",
+            "copiedFrom": "Auto-filled from {{code}}",
             "causePlaceholder": "Describe symptoms, triggers, and root cause...",
             "resolution": "Resolution / Corrective Action",
             "resolutionPlaceholder": "Detail technical steps taken or underway...",
@@ -5097,6 +5105,8 @@
         "drawer": {
             "title": "Incident Details",
             "basicInfo": "Machine & Location Information",
+            "groupIncidents": "This stop includes {{total}} incident(s)",
+            "fetchError": "Failed to load incident details",
             "timeAndDuration": "Timing & Downtime Impact",
             "analysisAndAction": "Root Cause & Resolution",
             "auditInfo": "Audit Information",
@@ -5125,9 +5135,18 @@
             "medium": "Medium",
             "low": "Low"
         },
+        "errorTypes": {
+            "MACHINE": "Machine error",
+            "MOLD": "Mold error"
+        },
+        "endReasons": {
+            "MACHINE_RUN": "Machine resumed",
+            "SHIFT_END": "Shift ended"
+        },
         "statuses": {
             "IN_PROGRESS": "Awaiting Update",
             "RESOLVED": "Resolved",
+            "CANCELLED": "Cancelled",
             "ongoing": "Ongoing",
             "waitingUpdate": "Awaiting Update",
             "resolved": "Resolved",
