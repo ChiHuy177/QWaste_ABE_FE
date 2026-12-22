@@ -20,6 +20,7 @@ export interface IErrorManagementStoreState {
     // Search & Status filters
     searchTerm: string;
     statusFilter: MachineIncidentStatus | undefined;
+    machineIdFilter: string | undefined;
 
     // Time filters (matching ProductionOverview pattern)
     timeFilterMode: PeriodFilterMode | null;
@@ -48,6 +49,7 @@ export interface IErrorManagementStoreState {
 const initialState: IErrorManagementStoreState = {
     searchTerm: '',
     statusFilter: undefined,
+    machineIdFilter: undefined,
 
     timeFilterMode: null,
     selectedTimePeriod: null,
@@ -81,6 +83,20 @@ const slice = createSlice({
         setStatusFilter: (state, action: PayloadAction<MachineIncidentStatus | undefined>) => {
             state.statusFilter = action.payload;
             state.page = 0;
+        },
+
+        setMachineIdFilter: (state, action: PayloadAction<string | undefined>) => {
+            if (state.machineIdFilter === action.payload) return;
+            state.machineIdFilter = action.payload;
+            state.page = 0;
+            if (!action.payload) return;
+            state.searchTerm = '';
+            state.statusFilter = undefined;
+            state.timeFilterMode = null;
+            state.selectedTimePeriod = null;
+            state.selectedShiftFilterId = null;
+            state.selectedStartDate = null;
+            state.selectedEndDate = null;
         },
 
         setPage: (state, action: PayloadAction<number>) => {
@@ -201,6 +217,7 @@ export const errorManagementActions = {
             const params: MachineIncidentFilterParams = {
                 search: state.searchTerm || undefined,
                 status: state.statusFilter || undefined,
+                machineId: state.machineIdFilter,
                 filterId: effectiveFilterId,
                 shiftFilterId: effectiveShiftFilterId,
                 startDate: effectiveStartDate,
@@ -247,6 +264,11 @@ export const errorManagementActions = {
             dispatch(slice.actions.setStatusFilter(status));
             return dispatch(errorManagementActions.fetchIncidents());
         },
+
+    updateMachineFilterAndFetch: (machineId?: string) => async (dispatch: AppDispatch) => {
+        dispatch(slice.actions.setMachineIdFilter(machineId));
+        return dispatch(errorManagementActions.fetchIncidents());
+    },
 
     changePageAndFetch: (page: number, pageSize?: number) => async (dispatch: AppDispatch) => {
         dispatch(slice.actions.setPagination({ page, pageSize }));
