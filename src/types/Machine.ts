@@ -183,3 +183,23 @@ export interface MachineWithStatusLogsSummary {
     plannedRuntimeByStatus?: Record<string, number>;
     unplannedRuntimeByStatus?: Record<string, number>;
 }
+
+export interface MachineStatusLog {
+    status: 'IDLE' | 'ERROR';
+    startTime: string;
+    endTime: string | null;
+}
+
+export type MachineStatusLogSort = 'startTime,desc' | 'startTime,asc';
+
+export type MachineStatusLogPeriod =
+    | { filterId: number; shiftFilterId?: number | null }
+    | { startDate: string; endDate: string; filterId?: number | null };
+
+export interface MachineStatusLogParams {
+    machineId: string;
+    period: MachineStatusLogPeriod;
+    page: number;
+    size: number;
+    sort: MachineStatusLogSort;
+}

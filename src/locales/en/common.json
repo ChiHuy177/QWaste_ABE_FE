@@ -4973,7 +4973,8 @@
         "other": "Other",
         "production_overview": "Production Overview",
         "dashboard": "Dashboard",
-        "machine_incident": "Machine Incident"
+        "machine_incident": "Machine Incident",
+        "machine_status_log": "Machine Status Log"
     },
     "stepTemplates": "Step templates",
     "timeFilter": {
@@ -5333,6 +5334,22 @@
             "machineEfficiencyTitle": "Machine Operating Efficiency",
             "actualOnlyNotice": "Actual output only",
             "pcs": "pcs"
+        },
+        "statusLog": {
+            "overviewTab": "Overview",
+            "tab": "Status log",
+            "columns": {
+                "status": "Status",
+                "startTime": "Start",
+                "endTime": "End"
+            },
+            "status": {
+                "IDLE": "Stopped",
+                "ERROR": "Error"
+            },
+            "ongoing": "Ongoing",
+            "total": "{{total}} rows · Page {{page}}/{{totalPages}}",
+            "loadError": "Failed to load the status log"
         },
         "performanceReport": {
             "title": "Machine Performance Timeline Report",

@@ -5017,7 +5017,8 @@
         "production_overview": "Tổng quan sản xuất",
         "all": "Tất cả",
         "dashboard": "Bảng điều khiển (Dashboard)",
-        "machine_incident": "Sự cố máy"
+        "machine_incident": "Sự cố máy",
+        "machine_status_log": "Log trạng thái máy"
     },
     "stepTemplates": "Các bước làm",
     "timeFilter": {
@@ -5377,6 +5378,22 @@
             "machineEfficiencyTitle": "Hiệu suất vận hành máy",
             "actualOnlyNotice": "Chỉ có sản lượng thực tế",
             "pcs": "sp"
+        },
+        "statusLog": {
+            "overviewTab": "Tổng quan",
+            "tab": "Log trạng thái",
+            "columns": {
+                "status": "Trạng thái",
+                "startTime": "Bắt đầu",
+                "endTime": "Kết thúc"
+            },
+            "status": {
+                "IDLE": "Dừng",
+                "ERROR": "Lỗi"
+            },
+            "ongoing": "Đang diễn ra",
+            "total": "Tổng {{total}} dòng · Trang {{page}}/{{totalPages}}",
+            "loadError": "Không tải được log trạng thái"
         },
         "performanceReport": {
             "title": "Báo cáo hiệu suất máy theo mốc thời gian",
