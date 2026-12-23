@@ -63,10 +63,10 @@ export const KpiCardsSection: React.FC<KpiCardsSectionProps> = React.memo(
                     text: token.colorInfoText,
                 },
                 production: {
-                    main: token.cyan,
-                    border: token.cyan3,
-                    bg: token.cyan1,
-                    text: token.cyan8,
+                    main: token.colorPrimary,
+                    border: token.colorPrimaryBorder,
+                    bg: token.colorPrimaryBg,
+                    text: token.colorPrimaryText,
                 },
                 yield: {
                     main: token.purple,
