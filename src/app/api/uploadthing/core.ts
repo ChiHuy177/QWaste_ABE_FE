@@ -1,9 +1,7 @@
 import { createUploadthing, type FileRouter } from 'uploadthing/next';
-import { UploadThingError } from 'uploadthing/server';
+import { requireUploadUser } from '@/lib/upload-auth';
 
 const f = createUploadthing();
-
-const auth = (_req: Request) => ({ id: 'fakeId' });
 
 export const ourFileRouter = {
     imageUploader: f({
@@ -17,9 +15,7 @@ export const ourFileRouter = {
         },
     })
         .middleware(async ({ req }) => {
-            const user = await auth(req);
-
-            if (!user) throw new UploadThingError('Unauthorized');
+            const user = await requireUploadUser(req);
 
             return { userId: user.id };
         })
