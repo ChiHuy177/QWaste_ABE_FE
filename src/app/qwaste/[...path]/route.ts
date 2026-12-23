@@ -3,6 +3,7 @@ import { BFF_ACCESS_TOKEN_COOKIE, BFF_COOKIE_OPTIONS, AUTH_PATHS } from '@/lib/s
 import {
     BffConfigError,
     BffError,
+    BffInvalidPathError,
     BffNetworkError,
     BffUnexpectedError,
     normalizeErrorBody,
@@ -56,12 +57,23 @@ function clearAccessTokenCookie(response: NextResponse) {
 async function handleProxy(request: NextRequest, pathSegments: string[]) {
     const path = pathSegments.join('/');
 
+    // Next đã decode từng segment: encode lại để ký tự đặc biệt chỉ là một phần của path
+    // và URL luôn thuộc origin của backend.
+    const encodedPath = pathSegments.map(encodeURIComponent).join('/');
+
     let backendUrl: URL;
+    let backendOrigin: string;
     try {
-        backendUrl = new URL(`/${path}`, BACKEND_URL);
+        backendOrigin = new URL(BACKEND_URL).origin;
+        backendUrl = new URL(`/${encodedPath}`, BACKEND_URL);
     } catch {
         // NEXT_PUBLIC_API_BASE_URL misconfigured (vd. port ngoài range 0-65535)
         throw new BffConfigError('Invalid backend URL configuration');
+    }
+
+    // Chỉ gửi request tới đúng origin của backend.
+    if (backendUrl.origin !== backendOrigin) {
+        throw new BffInvalidPathError('Invalid request path');
     }
 
     // Forward query params
@@ -136,7 +148,7 @@ async function handleProxy(request: NextRequest, pathSegments: string[]) {
         data = rawBody ? JSON.parse(rawBody) : {};
     } catch {
         console.error(
-            `[Proxy] Backend trả về non-JSON body: ${method} ${backendUrl} -> ${backendRes.status}\n${rawBody.slice(0, 2000)}`,
+            `[Proxy] Backend trả về non-JSON body: ${method} ${backendUrl} -> ${backendRes.status}\n${rawBody.slice(0, 2000)}`
         );
         return NextResponse.json(
             {
@@ -145,7 +157,7 @@ async function handleProxy(request: NextRequest, pathSegments: string[]) {
                 isSuccess: false,
                 source: 'upstream',
             },
-            { status: backendRes.status },
+            { status: backendRes.status }
         );
     }
 
@@ -153,7 +165,7 @@ async function handleProxy(request: NextRequest, pathSegments: string[]) {
     // ở nhiều shape khác nhau tuỳ endpoint, FE không nên phải tự đoán từng đường fallback
     if (!backendRes.ok) {
         console.error(
-            `[Proxy] Backend error: ${method} ${backendUrl} -> ${backendRes.status}\n${JSON.stringify(data)}`,
+            `[Proxy] Backend error: ${method} ${backendUrl} -> ${backendRes.status}\n${JSON.stringify(data)}`
         );
 
         const response = NextResponse.json(normalizeErrorBody(data, backendRes.status), {
