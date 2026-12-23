@@ -5,6 +5,7 @@ import type {
 } from '@/types/ProductionPlan';
 import {
     MONITOR_GROUP_BY_STATUS,
+    applyPlanHasActiveChild,
     buildMachineInfoMap,
     dayIndexFromWeekStart,
     mapDailyGroups,
@@ -21,6 +22,8 @@ const listItem = (overrides: Partial<ProductionPlanListItem>): ProductionPlanLis
     actualQuantity: null,
     status: 'PENDING',
     sequence: 1,
+    sequenceNo: null,
+    hasActiveChild: false,
     isDeleted: false,
     ...overrides,
 });
@@ -73,12 +76,30 @@ describe('mapDailyGroups', () => {
         expect(group.products.map((p) => p.productionPlanId)).toEqual(['p1', 'p2', 'p3']);
     });
 
-    it('machine không có trong map → fallback rỗng', () => {
+    it('giữ sequenceNo và hasActiveChild của từng kế hoạch', () => {
         const [group] = mapDailyGroups(
-            [{ ...groups[0], machineId: 'unknown' }],
+            [
+                {
+                    ...groups[0],
+                    productionPlans: [
+                        listItem({
+                            productionPlanId: 'p9',
+                            status: 'PARTIAL',
+                            sequenceNo: 21,
+                            hasActiveChild: true,
+                        }),
+                    ],
+                },
+            ],
             machineInfoMap,
             0
         );
+        expect(group.products[0].sequenceNo).toBe(21);
+        expect(group.products[0].hasActiveChild).toBe(true);
+    });
+
+    it('machine không có trong map → fallback rỗng', () => {
+        const [group] = mapDailyGroups([{ ...groups[0], machineId: 'unknown' }], machineInfoMap, 0);
         expect(group.spaceName).toBe('');
         expect(group.machineName).toBe('');
     });
@@ -95,7 +116,11 @@ describe('mapWeeklyGroups', () => {
                 {
                     date: '2026-07-06', // Mon
                     productionPlans: [
-                        listItem({ productionPlanId: 'mon-a', plannedQuantity: 5, status: 'COMPLETE' }),
+                        listItem({
+                            productionPlanId: 'mon-a',
+                            plannedQuantity: 5,
+                            status: 'COMPLETE',
+                        }),
                         listItem({
                             productionPlanId: 'mon-b',
                             productionPlanCode: 'SP-001',
@@ -129,6 +154,13 @@ describe('mapWeeklyGroups', () => {
         expect(pivoted.planIdsByDay[1]).toBeNull();
     });
 
+    it('dòng gộp theo tuần không mang sequenceNo và hasActiveChild', () => {
+        const [group] = mapWeeklyGroups(groups, machineInfoMap, weekStart);
+        const pivoted = group.products.find((p) => p.moldCode === 'M-01')!;
+        expect(pivoted.sequenceNo).toBeNull();
+        expect(pivoted.hasActiveChild).toBe(false);
+    });
+
     it('khác mold → tách dòng riêng', () => {
         const [group] = mapWeeklyGroups(groups, machineInfoMap, weekStart);
         expect(group.products).toHaveLength(2);
@@ -151,9 +183,7 @@ describe('mapWeeklyGroups', () => {
                 days: [
                     {
                         date: '2026-07-06',
-                        productionPlans: [
-                            listItem({ status: 'COMPLETE', isDeleted: true }),
-                        ],
+                        productionPlans: [listItem({ status: 'COMPLETE', isDeleted: true })],
                     },
                     {
                         date: '2026-07-07',
@@ -189,10 +219,36 @@ describe('mapWeeklyGroups', () => {
 });
 
 describe('MONITOR_GROUP_BY_STATUS', () => {
-    it('PARTIAL gộp vào nhóm PAUSE (quyết định G1)', () => {
-        expect(MONITOR_GROUP_BY_STATUS.PARTIAL).toBe('PAUSE');
+    it('PARTIAL gộp vào nhóm COMPLETE', () => {
+        expect(MONITOR_GROUP_BY_STATUS.PARTIAL).toBe('COMPLETE');
         expect(MONITOR_GROUP_BY_STATUS.PENDING).toBe('TODO');
         expect(MONITOR_GROUP_BY_STATUS.RUNNING).toBe('IN_PROGRESS');
         expect(MONITOR_GROUP_BY_STATUS.COMPLETE).toBe('COMPLETE');
+    });
+});
+
+describe('applyPlanHasActiveChild', () => {
+    const groups: ProductionPlanDailyMachineGroup[] = [
+        {
+            machineId: 'mac-1',
+            machineCode: 'EP01',
+            productionPlans: [
+                listItem({ productionPlanId: 'p1', status: 'PARTIAL' }),
+                listItem({ productionPlanId: 'p2' }),
+            ],
+        },
+        { machineId: 'mac-2', machineCode: 'EP02', productionPlans: [listItem({})] },
+    ];
+
+    it('chỉ khoá kế hoạch gốc theo response, các kế hoạch và máy khác giữ nguyên', () => {
+        const next = applyPlanHasActiveChild(groups, {
+            productionPlanId: 'p1',
+            hasActiveChild: true,
+        });
+
+        expect(next[0].productionPlans[0].hasActiveChild).toBe(true);
+        expect(next[0].productionPlans[1]).toBe(groups[0].productionPlans[1]);
+        expect(next[1]).toBe(groups[1]);
+        expect(groups[0].productionPlans[0].hasActiveChild).toBe(false);
     });
 });

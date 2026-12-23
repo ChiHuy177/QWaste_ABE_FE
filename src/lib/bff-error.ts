@@ -1,5 +1,7 @@
 type UnknownRecord = Record<string, unknown>;
 
+const SHIFT_OVERLAP_CODES: readonly unknown[] = [918, 919, 1808];
+
 /**
  * Lỗi do chính BFF proxy phát sinh (không phải backend trả về) — vd. config sai,
  * backend unreachable. Throw class này trong route.ts, catch tập trung 1 chỗ để
@@ -13,6 +15,11 @@ export abstract class BffError extends Error {
 export class BffConfigError extends BffError {
     readonly httpStatus = 500;
     readonly code = 'BFF_CONFIG_INVALID';
+}
+
+export class BffInvalidPathError extends BffError {
+    readonly httpStatus = 400;
+    readonly code = 'BFF_INVALID_PATH';
 }
 
 export class BffNetworkError extends BffError {
@@ -84,6 +91,7 @@ export function normalizeErrorBody(raw: unknown, httpStatus: number): UnknownRec
         code: typeof data.code === 'number' ? data.code : httpStatus,
         message,
         ...(errors ? { errors } : {}),
+        ...(result && SHIFT_OVERLAP_CODES.includes(data.code) ? { result } : {}),
         isSuccess: false,
         source: 'upstream',
     };

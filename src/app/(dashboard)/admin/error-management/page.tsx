@@ -32,6 +32,7 @@ import {
     ErrorInfoBar,
     ErrorManagementHeader,
     getErrorTableColumns,
+    getTintedIncidentIds,
 } from '@/features/dashboard/error-management';
 
 dayjs.extend(isoWeek);
@@ -57,13 +58,14 @@ function ErrorManagementContent() {
     const screens = useBreakpoint();
     const isMobile = !screens.md;
 
-    const { checkPermission } = usePermissionCheck();
+    const { checkPermission, checkPermissionSilent } = usePermissionCheck();
     const ability = useAbility();
 
     const dispatch = useAppDispatch();
     const {
         searchTerm,
         statusFilter,
+        machineIdFilter,
         timeFilterMode,
         selectedTimePeriod,
         selectedShiftFilterId,
@@ -82,6 +84,7 @@ function ErrorManagementContent() {
     const incidentCodeParam = searchParams.get('incidentCode');
     const machineCodeParam = searchParams.get('machineCode');
     const fromParam = searchParams.get('from');
+    const machineIdParam = searchParams.get('machineId');
     const openEditParam = searchParams.get('openEdit');
 
     usePageTitle(t('errorManagement.title'));
@@ -110,8 +113,14 @@ function ErrorManagementContent() {
             return;
         }
         dispatch(errorManagementActions.fetchIndustryFilters());
-        dispatch(errorManagementActions.fetchIncidents());
     }, [dispatch, checkPermission]);
+
+    useEffect(() => {
+        if (!checkPermissionSilent('view', 'machine_incident')) {
+            return;
+        }
+        dispatch(errorManagementActions.updateMachineFilterAndFetch(machineIdParam ?? undefined));
+    }, [dispatch, checkPermissionSilent, machineIdParam]);
 
     // Time period options matching production overview
     const isShiftActive = useCallback((filter: IndustryFilter): boolean => {
@@ -129,6 +138,23 @@ function ErrorManagementContent() {
                 sortOrder: filter.sortOrder,
             }));
     }, [industryFilters, i18n.language]);
+
+    const shiftNames = useMemo(
+        () => new Map(timePeriodOptions.map((option) => [option.value, option.label])),
+        [timePeriodOptions]
+    );
+
+    const tintedIncidentIds = useMemo(() => getTintedIncidentIds(incidents), [incidents]);
+
+    const machineFilterLabel = useMemo(() => {
+        if (!machineIdFilter) return null;
+        const machine = incidents.find((incident) => incident.machineId === machineIdFilter);
+        return (
+            machine?.machineCode ||
+            machine?.machineName ||
+            t('errorManagement.navigation.targetMachineBadge')
+        );
+    }, [machineIdFilter, incidents, t]);
 
     const groupedTimePeriodOptions = useMemo(
         () => ({
@@ -282,6 +308,10 @@ function ErrorManagementContent() {
         [dispatch]
     );
 
+    const handleResetMachineFilter = useCallback(() => {
+        router.replace('/admin/error-management');
+    }, [router]);
+
     // Handle navigation context (incidentCode / machineCode from Machine Status)
     useEffect(() => {
         if (
@@ -334,7 +364,7 @@ function ErrorManagementContent() {
 
                 if (
                     openEditParam === 'true' &&
-                    target.endTime &&
+                    target.status !== 'CANCELLED' &&
                     ability.can('update', 'machine_incident')
                 ) {
                     setSelectedIncident(target);
@@ -382,6 +412,15 @@ function ErrorManagementContent() {
                     </Space>
                 ),
             },
+            {
+                value: 'CANCELLED',
+                label: (
+                    <Space size={6}>
+                        <Badge status="default" />
+                        <span>{t('errorManagement.statuses.CANCELLED')}</span>
+                    </Space>
+                ),
+            },
         ],
         [t]
     );
@@ -391,10 +430,7 @@ function ErrorManagementContent() {
         if (!checkPermission('update', 'machine_incident')) {
             return;
         }
-        if (!record.endTime) {
-            toast.warning(t('errorManagement.table.cannotUpdateOngoing'));
-            return;
-        }
+        if (record.status === 'CANCELLED') return;
         setSelectedIncident(record);
         setIsModalOpen(true);
     };
@@ -414,17 +450,12 @@ function ErrorManagementContent() {
             setIsModalOpen(false);
             dispatch(errorManagementActions.refresh());
         } catch (err: any) {
-            const errorCode = err?.response?.data?.code || err?.code;
-            if (errorCode === 1902) {
-                toast.error(t('errorManagement.modal.cannotUpdateOngoing'));
-            } else {
-                toast.error(
-                    err?.response?.data?.message ||
-                        t('common.errorOccurred', {
-                            defaultValue: 'Có lỗi xảy ra khi lưu thông tin',
-                        })
-                );
-            }
+            toast.error(
+                err?.response?.data?.message ||
+                    t('common.errorOccurred', {
+                        defaultValue: 'Có lỗi xảy ra khi lưu thông tin',
+                    })
+            );
         } finally {
             setModalSubmitting(false);
         }
@@ -470,6 +501,8 @@ function ErrorManagementContent() {
                 page,
                 pageSize,
                 ability,
+                shiftNames,
+                tintedIncidentIds,
             }),
         [
             token,
@@ -481,6 +514,8 @@ function ErrorManagementContent() {
             page,
             pageSize,
             ability,
+            shiftNames,
+            tintedIncidentIds,
         ]
     );
 
@@ -544,6 +579,8 @@ function ErrorManagementContent() {
                 onResetTimeFilter={handleResetTimeFilter}
                 statusFilter={statusFilter}
                 onResetStatusFilter={() => handleStatusFilterChange(undefined)}
+                machineFilterLabel={machineFilterLabel}
+                onResetMachineFilter={handleResetMachineFilter}
             />
 
             {/* Main Table Card */}

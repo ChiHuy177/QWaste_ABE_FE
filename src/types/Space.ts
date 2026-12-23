@@ -133,6 +133,12 @@ export interface SpaceOverview {
     machineChildren: MachineWithStatusLogsSummary[];
 }
 
+export interface SpaceStatusSeconds {
+    runtime: number;
+    idle: number;
+    error: number;
+}
+
 export interface SpaceComputedStats {
     totalMachines: number;
     runtimeSeconds: number;
@@ -142,6 +148,9 @@ export interface SpaceComputedStats {
     energyKwh: number;
     operatorCount: number;
     totalProductions: number;
+    hasShiftSplit: boolean;
+    inShiftSeconds: SpaceStatusSeconds;
+    outsideShiftSeconds: SpaceStatusSeconds;
     machinesByStatus: {
         RUNTIME: number;
         IDLE: number;

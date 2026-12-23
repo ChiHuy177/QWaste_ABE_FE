@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo, useCallback } from 'react';
-import { Button, Select, Space, Tag, Tooltip, Typography, theme } from 'antd';
+import { Button, Grid, Select, Tag, Tooltip, Typography, theme } from 'antd';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeftOutlined, LaptopOutlined } from '@ant-design/icons';
 import { MachineListItem } from './MachineDetailView';
@@ -21,6 +21,7 @@ export const MachineDetailHeader: React.FC<MachineDetailHeaderProps> = React.mem
     ({ machineCode, machineName, machineList, isRunning, onSelectMachine, onBack }) => {
         const { t } = useTranslation();
         const { token } = theme.useToken();
+        const isMobile = !Grid.useBreakpoint().md;
 
         const primaryTitle = machineName || machineCode;
         const subCodeTag = machineName && machineName !== machineCode ? machineCode : null;
@@ -79,7 +80,7 @@ export const MachineDetailHeader: React.FC<MachineDetailHeaderProps> = React.mem
                         gap: 12,
                         flexWrap: 'wrap',
                         minWidth: 0,
-                        flex: 1,
+                        flex: isMobile ? '1 1 100%' : '1 1 360px',
                     }}
                 >
                     <Button
@@ -178,15 +179,31 @@ export const MachineDetailHeader: React.FC<MachineDetailHeaderProps> = React.mem
                 </div>
 
                 {/* Right: Fast Machine Switcher Dropdown (with search and machineName prominent) */}
-                <Space size={8} align="center" style={{ flexShrink: 0 }}>
-                    <Text type="secondary" style={{ fontSize: 12, fontWeight: 600 }}>
+                <div
+                    style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 8,
+                        maxWidth: '100%',
+                        flex: isMobile ? '1 1 100%' : '0 1 auto',
+                    }}
+                >
+                    <Text
+                        type="secondary"
+                        style={{ fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap' }}
+                    >
                         {t('productionOverview.machineDetail.selectMachine')}:
                     </Text>
                     <Select
                         showSearch
                         value={machineCode}
                         onChange={handleSelectChange}
-                        style={{ width: 260, borderRadius: token.borderRadius }}
+                        style={{
+                            width: 260,
+                            minWidth: 0,
+                            flex: isMobile ? 1 : undefined,
+                            borderRadius: token.borderRadius,
+                        }}
                         popupMatchSelectWidth={false}
                         options={selectOptions}
                         filterOption={(input, option) => {
@@ -200,7 +217,7 @@ export const MachineDetailHeader: React.FC<MachineDetailHeaderProps> = React.mem
                         }}
                         styles={{ popup: { root: { minWidth: 280, maxWidth: 440 } } }}
                     />
-                </Space>
+                </div>
             </div>
         );
     }

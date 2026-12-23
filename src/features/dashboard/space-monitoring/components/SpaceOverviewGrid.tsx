@@ -14,6 +14,16 @@ import { collectAllMachines } from '@/utils/spaceStatsUtils';
 
 const { Text } = Typography;
 
+const convertRuntimeToLogs = (runtimeByStatus: Record<string, number> | undefined) => {
+    if (!runtimeByStatus) return [];
+    return Object.entries(runtimeByStatus)
+        .filter(([, time]) => time > 0)
+        .map(([status, time]) => ({
+            logStatus: status as 'RUNTIME' | 'IDLE' | 'ERROR' | 'OFFLINE' | 'COMPLETE' | 'UNKNOWN',
+            totalLogStateTime: time,
+        }));
+};
+
 interface SpaceOverviewGridProps {
     spaceData: SpaceOverview | null;
     expandedSpaces: Set<number>;
@@ -23,6 +33,7 @@ interface SpaceOverviewGridProps {
         timePeriod?: string;
         timePeriodValue?: string;
     };
+    showShiftSplit?: boolean;
 }
 
 const SpaceOverviewGrid: React.FC<SpaceOverviewGridProps> = ({
@@ -30,6 +41,7 @@ const SpaceOverviewGrid: React.FC<SpaceOverviewGridProps> = ({
     expandedSpaces,
     onToggle,
     filterInfo,
+    showShiftSplit = true,
 }) => {
     const { t } = useTranslation();
     const [selectedMachine, setSelectedMachine] = useState<MachineOverview | null>(null);
@@ -50,22 +62,6 @@ const SpaceOverviewGrid: React.FC<SpaceOverviewGridProps> = ({
                     default:
                         return 'empty';
                 }
-            };
-
-            const convertRuntimeToLogs = (runtimeByStatus: Record<string, number> | undefined) => {
-                if (!runtimeByStatus) return [];
-                return Object.entries(runtimeByStatus)
-                    .filter(([, time]) => time > 0)
-                    .map(([status, time]) => ({
-                        logStatus: status as
-                            | 'RUNTIME'
-                            | 'IDLE'
-                            | 'ERROR'
-                            | 'OFFLINE'
-                            | 'COMPLETE'
-                            | 'UNKNOWN',
-                        totalLogStateTime: time,
-                    }));
             };
 
             const machineOverview: MachineOverview = {
@@ -105,6 +101,8 @@ const SpaceOverviewGrid: React.FC<SpaceOverviewGridProps> = ({
             currentStatus: liveMachine.currentStatus,
             mode: liveMachine.mode,
             totalProductions: liveMachine.totalProductions,
+            runtimeByStatus: liveMachine.runtimeByStatus,
+            logs: convertRuntimeToLogs(liveMachine.runtimeByStatus),
         };
     }, [selectedMachine, spaceData]);
 
@@ -137,6 +135,7 @@ const SpaceOverviewGrid: React.FC<SpaceOverviewGridProps> = ({
                             expandedSpaces={expandedSpaces}
                             onToggle={onToggle}
                             onMachineClick={handleMachineClick}
+                            showShiftSplit={showShiftSplit}
                         />
                     ))
                 )}

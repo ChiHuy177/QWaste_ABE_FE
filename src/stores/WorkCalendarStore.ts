@@ -6,10 +6,12 @@ import {
     DayType,
 } from '@/types/WorkCalendar';
 import { ShiftPatternForPicking } from '@/types/ShiftPattern';
+import { ShiftOverlapError } from '@/types/ShiftOverlap';
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
 import { AppDispatch, RootState } from './configureStore';
 import { toast } from 'sonner';
 import { getApiErrorMessage } from '@/utils/apiError';
+import { getShiftOverlapError } from '@/utils/shiftOverlap';
 import { AuthStore } from './AuthStore';
 import dayjs from 'dayjs';
 
@@ -27,6 +29,7 @@ export interface IWorkCalendarStoreState {
     isSaving: boolean;
     isResetting: boolean;
     isConfirming: boolean;
+    shiftOverlapError: ShiftOverlapError | null;
     error: string | null;
 }
 
@@ -44,6 +47,7 @@ const initialState: IWorkCalendarStoreState = {
     isSaving: false,
     isResetting: false,
     isConfirming: false,
+    shiftOverlapError: null,
     error: null,
 };
 
@@ -197,6 +201,10 @@ const slice = createSlice({
             state.isConfirming = action.payload;
         },
 
+        setShiftOverlapError: (state, action: PayloadAction<ShiftOverlapError | null>) => {
+            state.shiftOverlapError = action.payload;
+        },
+
         setError: (state, action: PayloadAction<string | null>) => {
             state.error = action.payload;
         },
@@ -326,6 +334,11 @@ export const workCalendarActions = {
                 toast.success(messages?.success || 'Lưu thay đổi lịch làm việc thành công!');
                 return { success: true, data: freshData };
             } catch (err: unknown) {
+                const overlapError = getShiftOverlapError(err);
+                if (overlapError) {
+                    dispatch(slice.actions.setShiftOverlapError(overlapError));
+                    return { success: false, error: overlapError.message };
+                }
                 const errorMsg = getApiErrorMessage(
                     err,
                     messages?.fallbackError || 'Có lỗi xảy ra khi lưu lịch làm việc.'
@@ -354,6 +367,11 @@ export const workCalendarActions = {
                 toast.success(messages?.success || 'Khôi phục lịch mặc định thành công!');
                 return { success: true, data: resetData };
             } catch (err: unknown) {
+                const overlapError = getShiftOverlapError(err);
+                if (overlapError) {
+                    dispatch(slice.actions.setShiftOverlapError(overlapError));
+                    return { success: false, error: overlapError.message };
+                }
                 const errorMsg = getApiErrorMessage(
                     err,
                     messages?.fallbackError || 'Không thể khôi phục lịch mặc định.'
@@ -402,5 +420,6 @@ export const workCalendarActions = {
     setIsEditModalOpen: slice.actions.setIsEditModalOpen,
     updateDraftDays: slice.actions.updateDraftDays,
     cancelDraftChanges: slice.actions.cancelDraftChanges,
+    setShiftOverlapError: slice.actions.setShiftOverlapError,
     resetWorkCalendar: slice.actions.resetWorkCalendar,
 };

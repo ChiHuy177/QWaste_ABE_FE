@@ -167,6 +167,17 @@ export class ProductionPlanService {
         return response.result as ProductionPlanDeferResponse;
     }
 
+    static async continueProductionPlan(
+        productionPlanId: string
+    ): Promise<ProductionPlanDeferResponse> {
+        const response = await NetworkService.requestJson<ProductionPlanDeferResponse>({
+            method: 'POST',
+            url: ENDPOINTS.PRODUCTION_PLANS.INCIDENT_CONTINUE(productionPlanId),
+        });
+
+        return response.result as ProductionPlanDeferResponse;
+    }
+
     static async pauseProductionPlan(
         productionPlanId: string,
         request: IncidentPauseRequest

@@ -363,6 +363,14 @@
             "alt": "Logo"
         }
     },
+    "shiftOverlap": {
+        "title": "Ca bị chồng giờ",
+        "conflictingShift": "Ca bị chồng",
+        "date": "Ngày",
+        "shift": "Ca",
+        "shiftEndsAt": "Kết thúc lúc",
+        "nextDayStartsAt": "Ngày sau bắt đầu lúc"
+    },
     "workCalendar": {
         "header": {
             "title": "Lịch Làm Việc",
@@ -535,7 +543,8 @@
             "MQTT_OFFLINE": "Mất kết nối máy",
             "MQTT_IDLE": "Máy chờ",
             "AUTO_ADVANCE": "Tự động chuyển",
-            "MANUAL": "Thao tác tay"
+            "MANUAL": "Thao tác tay",
+            "MQTT_RESET": "Reset counter"
         },
         "incidentReason": {
             "WAITING_MATERIALS": "Chờ nguyên liệu",
@@ -607,7 +616,11 @@
             "restore": "Khôi phục",
             "transfer": "Chuyển",
             "statusLockedHint": "Chỉ áp dụng cho kế hoạch đang chờ (PENDING)",
-            "viewHistory": "Xem lịch sử thực hiện"
+            "viewHistory": "Xem lịch sử thực hiện",
+            "terminate": "Kết thúc",
+            "defer": "Dời",
+            "continue": "Chạy tiếp",
+            "hasActiveChildHint": "Đã có kế hoạch con"
         },
         "panel": {
             "dailyTable": "Bảng ngày",
@@ -637,7 +650,8 @@
                 "avgShort": "T.bình",
                 "time": "Thời gian",
                 "status": "Trạng thái",
-                "actualPieces": "Số lượng thực tế"
+                "actualPieces": "Số lượng thực tế",
+                "sequenceNo": "Seq máy"
             },
             "pagination": {
                 "machineGroups": "Tổng {{total}} nhóm máy"
@@ -789,6 +803,7 @@
             }
         },
         "monitor": {
+            "businessDayError": "Không thể tải ngày sản xuất hiện tại",
             "title": "Giám sát sản xuất",
             "partialTag": "Hoàn thành một phần",
             "refresh": "Tải lại",
@@ -830,7 +845,8 @@
                 "legendPauseBad": "Tạm dừng — cần xử lý",
                 "legendPauseOk": "Tạm dừng — đã xác nhận",
                 "legendTodo": "Chờ làm",
-                "legendEmpty": "Trống lịch"
+                "legendEmpty": "Trống lịch",
+                "awaitingFollowUp": "Chờ dời / chạy tiếp"
             },
             "status": {
                 "TODO": "Chờ làm",
@@ -845,11 +861,11 @@
                 "alert": "Chọn một phương án xử lý. Hành động này sẽ ảnh hưởng đến hàng đợi sản xuất và log dữ liệu thực tế.",
                 "option1Title": "Kết thúc kế hoạch",
                 "option1UseCase": "Đơn hàng bị hủy, hoặc xưởng quyết định dừng vĩnh viễn",
-                "option1Desc": "Đóng kế hoạch hiện tại với trạng thái PARTIAL. Kế hoạch tiếp theo trong hàng đợi sẽ được kích hoạt.",
+                "option1Desc": "Chuyển kế hoạch chưa có sản phẩm sang PARTIAL và đưa ra khỏi hàng đợi. Các kế hoạch chờ phía sau được đánh số lại.",
                 "option1Warning": "Hành động không thể hoàn tác. Kế hoạch sẽ bị đóng với {{remaining}} cái chưa hoàn thành.",
                 "option2Title": "Hoãn / Chuyển kế hoạch",
                 "option2UseCase": "Khuôn hỏng nặng, máy sự cố dài hạn — cần dời sang ngày/máy khác",
-                "option2Desc": "Đóng kế hoạch hiện tại, tạo task mới với số lượng còn lại theo lịch mới.",
+                "option2Desc": "Kế hoạch gốc giữ PARTIAL. Tạo kế hoạch con với số lượng còn thiếu theo ngày, máy và khuôn mới.",
                 "option3Title": "Tạm dừng chờ sửa chữa ngắn hạn",
                 "option3UseCase": "Chờ vật tư, hiệu chỉnh nhỏ — máy sẽ resume sớm",
                 "option3Desc": "Giữ nguyên trạng thái PAUSE. Khi MQTT gửi tín hiệu tiếp theo, hệ thống tự chuyển về IN_PROGRESS.",
@@ -881,7 +897,10 @@
                 "readyToCompleteTitle": "Đã sản xuất đủ số lượng kế hoạch",
                 "readyToCompleteDesc": "Không cần báo sự cố cho trường hợp này — đánh dấu kế hoạch hoàn thành thay vì chọn 1 trong 3 phương án trên.",
                 "completeButton": "Đánh dấu hoàn thành",
-                "successComplete": "Kế hoạch {{code}} đã chuyển sang hoàn thành"
+                "successComplete": "Kế hoạch {{code}} đã chuyển sang hoàn thành",
+                "option4Title": "Chạy tiếp",
+                "option4UseCase": "Chạy phần còn thiếu ngay trên máy này, không cần nhập gì thêm",
+                "option4Desc": "Tạo kế hoạch con cho phần còn thiếu, cùng máy, cùng khuôn, đặt ở đầu hàng đợi của ngày sản xuất hiện tại. Kế hoạch gốc giữ PARTIAL."
             },
             "detail": {
                 "statusTrack": "Trạng thái hiện tại",
@@ -919,7 +938,14 @@
                     "sat": "T7",
                     "sun": "CN"
                 }
-            }
+            },
+            "followUpButton": "Dời / Chạy tiếp"
+        },
+        "continue": {
+            "confirmTitle": "Chạy tiếp kế hoạch {{code}}?",
+            "confirmDescription": "Tạo kế hoạch con cho {{remaining}} sản phẩm còn thiếu, cùng máy và khuôn, đặt ở đầu hàng đợi của ngày sản xuất hiện tại.",
+            "success": "Đã tạo kế hoạch con để chạy tiếp {{code}}",
+            "error": "Không thể chạy tiếp kế hoạch"
         }
     },
     "notFound": {
@@ -4441,6 +4467,7 @@
         },
         "categories": {
             "shift": "CA",
+            "ot": "OT",
             "period": "GIAI ĐOẠN"
         },
         "shiftBreaks": {
@@ -4483,6 +4510,12 @@
         }
     },
     "notification": {
+        "machine_incident": {
+            "long_stop": {
+                "title": "Máy {0} dừng quá lâu",
+                "content": "Máy {0} đã dừng hơn {1} giờ mà chưa chạy lại. Vui lòng kiểm tra."
+            }
+        },
         "production_plan": {
             "incident_pause": {
                 "title": "Kế hoạch tạm dừng do sự cố",
@@ -4495,6 +4528,14 @@
             "offline_pause": {
                 "title": "Kế hoạch tạm dừng do mất kết nối",
                 "content": "Kế hoạch sản xuất {1} đã tạm dừng vì máy {0} mất kết nối."
+            },
+            "reset_partial": {
+                "title": "Kế hoạch kết thúc chưa đủ số lượng",
+                "content": "Máy {0} đã reset counter, kế hoạch {1} kết thúc khi chưa đủ số lượng. Hãy chọn dời hoặc chạy tiếp."
+            },
+            "unmatched_sequence": {
+                "title": "Sequence không khớp kế hoạch",
+                "content": "Máy {0} đang chạy Sequence {1} nhưng không có kế hoạch nào mang số này. Sản lượng sẽ được gán khi có kế hoạch nhận số {1}."
             }
         },
         "order": {
@@ -5052,6 +5093,9 @@
                 "incidentCode": "Mã sự cố",
                 "machine": "Thiết bị gặp sự cố",
                 "location": "Vị trí lắp đặt",
+                "businessDate": "Ngày sản xuất",
+                "errorType": "Loại lỗi",
+                "mold": "Khuôn",
                 "severity": "Mức độ",
                 "status": "Trạng thái",
                 "startTime": "Giờ bắt đầu",
@@ -5064,12 +5108,13 @@
             "ongoingBadge": "Đang diễn ra",
             "waitingUpdateBadge": "Chờ cập nhật",
             "resolvedBadge": "Đã xử lý",
+            "longStopBadge": "Dừng quá 12 giờ",
+            "noErrorTypeYet": "Chưa chọn loại lỗi",
             "unresolved": "Chưa hoàn thành",
             "noResolutionYet": "Chưa cập nhật hướng xử lý",
             "noCauseYet": "Chưa cập nhật nguyên nhân",
             "viewDetail": "Chi tiết sự cố",
             "edit": "Cập nhật nguyên nhân & hướng xử lý",
-            "cannotUpdateOngoing": "Không thể cập nhật khi máy đang trong tình trạng lỗi",
             "delete": "Xóa",
             "confirmDelete": "Bạn có chắc chắn muốn xóa bản ghi sự cố này không?",
             "empty": "Không có dữ liệu sự cố phù hợp với bộ lọc"
@@ -5082,7 +5127,6 @@
             "location": "Vị trí lắp đặt",
             "incidentInfo": "Thông tin sự cố",
             "updateSection": "Nội dung xử lý sự cố",
-            "causeRequired": "Vui lòng nhập nguyên nhân sự cố (tối đa 2000 ký tự)",
             "machine": "Thiết bị gặp sự cố",
             "selectMachine": "Chọn máy móc",
             "startTime": "Thời gian bắt đầu sự cố",
@@ -5091,6 +5135,11 @@
             "severity": "Mức độ nghiêm trọng",
             "status": "Trạng thái xử lý",
             "cause": "Nguyên nhân gốc rễ",
+            "errorTypePlaceholder": "Chọn loại lỗi",
+            "moldPlaceholder": "Chọn khuôn",
+            "moldRequired": "Vui lòng chọn khuôn khi loại lỗi là lỗi khuôn",
+            "moldLoadError": "Không thể tải danh sách khuôn",
+            "copiedFrom": "Tự điền từ {{code}}",
             "causePlaceholder": "Mô tả cụ thể hiện tượng và nguyên nhân gốc rễ gây lỗi...",
             "resolution": "Hướng xử lý",
             "resolutionPlaceholder": "Mô tả chi tiết các bước xử lý kỹ thuật hoặc phương án đã thực hiện...",
@@ -5106,6 +5155,8 @@
         "drawer": {
             "title": "Chi Tiết Sự Cố",
             "basicInfo": "Thông tin thiết bị & Vị trí",
+            "groupIncidents": "Lần dừng này gồm {{total}} sự cố",
+            "fetchError": "Không thể tải chi tiết sự cố",
             "timeAndDuration": "Thời gian & Thời lượng dừng máy",
             "analysisAndAction": "Nguyên nhân gốc rễ & Hướng xử lý",
             "auditInfo": "Thông tin kiểm toán",
@@ -5134,9 +5185,18 @@
             "medium": "Trung bình",
             "low": "Nhẹ"
         },
+        "errorTypes": {
+            "MACHINE": "Lỗi máy",
+            "MOLD": "Lỗi khuôn"
+        },
+        "endReasons": {
+            "MACHINE_RUN": "Máy chạy lại",
+            "SHIFT_END": "Kết thúc ca"
+        },
         "statuses": {
             "IN_PROGRESS": "Chờ cập nhật",
             "RESOLVED": "Đã xử lý",
+            "CANCELLED": "Đã hủy",
             "ongoing": "Đang diễn ra",
             "waitingUpdate": "Chờ cập nhật",
             "resolved": "Đã xử lý",
@@ -5231,6 +5291,7 @@
             "needImprove": "Cần cải thiện (<70%)",
             "yieldNotApplicableShift": "Không áp dụng khi xem theo ca",
             "noPlanYet": "Chưa có kế hoạch",
+            "noPlannedWorkingTime": "Không có giờ làm việc kế hoạch",
             "inShift": "Trong ca",
             "unplanned": "Phát sinh",
             "outsideShift": "Ngoài ca",

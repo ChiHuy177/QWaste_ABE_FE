@@ -41,6 +41,8 @@ const makeRow = (overrides: Partial<MonitorRowVM> = {}): MonitorRowVM => ({
     plannedQuantity: 1000,
     actualQuantity: 100,
     status: 'RUNNING',
+    sequenceNo: null,
+    hasActiveChild: false,
     updatedAt: new Date('2026-11-05T08:00:00'),
     ...overrides,
 });
@@ -64,6 +66,8 @@ const makeDetail = (overrides: Partial<ProductionPlanDetail> = {}): ProductionPl
     plannedDate: '2026-11-05',
     status: 'RUNNING',
     sequence: 1,
+    sequenceNo: null,
+    hasActiveChild: false,
     note: null,
     ...overrides,
 });
@@ -225,6 +229,48 @@ describe('ProductDetailModal — fetch khi có dữ liệu WS', () => {
             expect(
                 screen.getByText('(4 productionPlan.monitor.detail.productsPerShotSuffix)')
             ).toBeInTheDocument();
+        });
+    });
+});
+
+describe('ProductDetailModal — lịch sử trạng thái do reset counter', () => {
+    it('hiển thị nhãn trigger MQTT_RESET cho dòng PAUSE → PARTIAL do máy tự kết thúc', async () => {
+        getLogs().mockResolvedValue(
+            logPage([
+                {
+                    ...makeLog(1),
+                    fromStatus: 'PAUSE',
+                    toStatus: 'PARTIAL',
+                    trigger: 'MQTT_RESET',
+                    changedBy: null,
+                },
+            ])
+        );
+        renderModal(makeRow({ status: 'PARTIAL', actualQuantity: 480 }));
+
+        expect(await screen.findByText('productionPlan.trigger.MQTT_RESET')).toBeInTheDocument();
+    });
+
+    it('nhãn MQTT_RESET và 4 key thông báo mới có bản dịch ở cả vi và en', () => {
+        const keys = [
+            ['productionPlan', 'trigger', 'MQTT_RESET'],
+            ['notification', 'production_plan', 'reset_partial', 'title'],
+            ['notification', 'production_plan', 'reset_partial', 'content'],
+            ['notification', 'production_plan', 'unmatched_sequence', 'title'],
+            ['notification', 'production_plan', 'unmatched_sequence', 'content'],
+        ];
+        const locales = [
+            jest.requireActual('@/locales/vi/common.json'),
+            jest.requireActual('@/locales/en/common.json'),
+        ];
+        locales.forEach((locale) => {
+            keys.forEach((path) => {
+                const value = path.reduce<unknown>(
+                    (node, key) => (node as Record<string, unknown> | undefined)?.[key],
+                    locale
+                );
+                expect(typeof value).toBe('string');
+            });
         });
     });
 });

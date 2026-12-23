@@ -46,3 +46,9 @@ export interface WorkCalendarConfirmRequest {
     year: number;
     month: number;
 }
+
+export interface CurrentBusinessDay {
+    businessDate: string;
+    startTime: string;
+    endTime: string;
+}

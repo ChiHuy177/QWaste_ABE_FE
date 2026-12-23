@@ -25,6 +25,7 @@ import { TFunction } from 'i18next';
 import { ShiftBreakPeriodService } from '@/services/ShiftBreakPeriodService';
 import { ShiftBreakPeriod } from '@/types/ShiftBreakPeriod';
 import { IndustryFilter } from '@/types/IndustryFilter';
+import { isBreakWithinShift } from '../utils/shiftBreakWindow';
 import i18n from '../../../../../../i18n';
 import dayjs, { Dayjs } from 'dayjs';
 
@@ -131,31 +132,7 @@ const ShiftBreaksContent = ({ filter, t, readOnly = false }: Props) => {
                 breakEndTime: values.breakEndTime!.format('HH:mm'),
             };
 
-            const shiftStart = dayjs(filter.startTime, 'HH:mm');
-            let shiftEnd = dayjs(filter.endTime, 'HH:mm');
-
-            let breakStart = dayjs(payload.breakStartTime, 'HH:mm');
-            let breakEnd = dayjs(payload.breakEndTime, 'HH:mm');
-
-            if (filter.crossesMidnight) {
-                if (shiftEnd.isBefore(shiftStart)) {
-                    shiftEnd = shiftEnd.add(1, 'day');
-                }
-
-                if (breakStart.isBefore(shiftStart)) {
-                    breakStart = breakStart.add(1, 'day');
-                }
-
-                if (breakEnd.isBefore(shiftStart)) {
-                    breakEnd = breakEnd.add(1, 'day');
-                }
-            }
-
-            if (breakEnd.isBefore(breakStart)) {
-                breakEnd = breakEnd.add(1, 'day');
-            }
-
-            if (breakStart.isBefore(shiftStart) || breakEnd.isAfter(shiftEnd)) {
+            if (!isBreakWithinShift(filter, payload.breakStartTime, payload.breakEndTime)) {
                 toast.error(t('industryFilterManagement.shiftBreaks.validation.outsideShiftTime'));
                 return;
             }

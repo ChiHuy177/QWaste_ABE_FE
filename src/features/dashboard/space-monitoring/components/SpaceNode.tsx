@@ -12,10 +12,11 @@ import {
 } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import { useTheme } from '@/hooks/useTheme';
-import { SpaceOverview } from '@/types/Space';
+import { SpaceOverview, SpaceStatusSeconds } from '@/types/Space';
 import { MachineWithStatusLogsSummary } from '@/types/Machine';
 import { computeSpaceStats, formatSeconds } from '@/utils/spaceStatsUtils';
 import MachineCardGrid from './MachineCardGrid';
+import ShiftSplitTooltip from './ShiftSplitTooltip';
 import SpaceStatsBar from './SpaceStatsBar';
 
 const { Title, Text } = Typography;
@@ -30,6 +31,7 @@ interface SpaceNodeProps {
     onMachineClick: (machine: MachineWithStatusLogsSummary, e: React.MouseEvent) => void;
     viewFilter?: ViewFilter;
     isLastSibling?: boolean;
+    showShiftSplit?: boolean;
 }
 
 const sectionLabelStyle = (colorTextTertiary: string): React.CSSProperties => ({
@@ -48,6 +50,7 @@ const SpaceNode: React.FC<SpaceNodeProps> = ({
     onMachineClick,
     viewFilter = 'all',
     isLastSibling: _isLastSibling = false,
+    showShiftSplit = true,
 }) => {
     const { token } = theme.useToken();
     const { resolvedTheme } = useTheme();
@@ -56,7 +59,10 @@ const SpaceNode: React.FC<SpaceNodeProps> = ({
     const screens = Grid.useBreakpoint();
     const isExpanded = expandedSpaces.has(space.spaceId);
 
-    const stats = useMemo(() => computeSpaceStats(space), [space]);
+    const stats = useMemo(() => {
+        const computed = computeSpaceStats(space);
+        return showShiftSplit ? computed : { ...computed, hasShiftSplit: false };
+    }, [space, showShiftSplit]);
 
     const mobileScales = [
         null,
@@ -99,7 +105,15 @@ const SpaceNode: React.FC<SpaceNodeProps> = ({
 
         // Hard column widths (not min-widths) keep stats aligned across sibling
         // zone cards even when values differ in length ('--' vs '14,702.8 kWh').
-        const headerStats = [
+        const headerStats: {
+            key: string;
+            label: string;
+            value: string;
+            icon: React.ReactNode;
+            color: string;
+            columnWidth: number;
+            splitKeys?: (keyof SpaceStatusSeconds)[];
+        }[] = [
             {
                 key: 'energy',
                 label: t('machineManagement.timeline.energy', 'Energy'),
@@ -122,6 +136,7 @@ const SpaceNode: React.FC<SpaceNodeProps> = ({
                 value: formatSeconds(stats.runtimeSeconds),
                 icon: <ClockCircleOutlined />,
                 color: headerIconColors.run,
+                splitKeys: ['runtime'],
                 columnWidth: 86,
             },
             {
@@ -130,6 +145,7 @@ const SpaceNode: React.FC<SpaceNodeProps> = ({
                 value: formatSeconds(stats.idleSeconds),
                 icon: <PauseCircleOutlined />,
                 color: headerIconColors.idle,
+                splitKeys: ['idle'],
                 columnWidth: 86,
             },
             {
@@ -146,6 +162,7 @@ const SpaceNode: React.FC<SpaceNodeProps> = ({
                 value: formatSeconds(stats.errorSeconds),
                 icon: <CloseCircleOutlined />,
                 color: headerIconColors.error,
+                splitKeys: ['error'],
                 columnWidth: 86,
             },
         ];
@@ -238,60 +255,71 @@ const SpaceNode: React.FC<SpaceNodeProps> = ({
                             }
                         >
                             {headerStats.map((item) => (
-                                <Flex key={item.key} align="center" gap={8}>
-                                    <div
-                                        style={{
-                                            width: screens.md ? 28 : 24,
-                                            height: screens.md ? 28 : 24,
-                                            borderRadius: '50%',
-                                            background: `${item.color}2E`,
-                                            border: `1px solid ${item.color}59`,
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            justifyContent: 'center',
-                                            color: item.color,
-                                            fontSize: screens.md ? 15 : 13,
-                                            flexShrink: 0,
-                                        }}
-                                    >
-                                        {item.icon}
-                                    </div>
-                                    <div
-                                        style={
-                                            screens.md
-                                                ? { width: item.columnWidth, flexShrink: 0 }
-                                                : { minWidth: 0 }
-                                        }
-                                    >
-                                        <Text
+                                <ShiftSplitTooltip
+                                    key={item.key}
+                                    stats={stats}
+                                    statusKeys={item.splitKeys}
+                                    summary={`${item.label}: ${item.value}`}
+                                >
+                                    <Flex align="center" gap={8}>
+                                        <div
                                             style={{
-                                                display: 'block',
-                                                fontSize: 12,
-                                                color: '#ffffff',
-                                                opacity: 0.8,
-                                                whiteSpace: 'nowrap',
-                                                overflow: 'hidden',
-                                                textOverflow: 'ellipsis',
+                                                width: screens.md ? 28 : 24,
+                                                height: screens.md ? 28 : 24,
+                                                borderRadius: '50%',
+                                                background: `${item.color}2E`,
+                                                border: `1px solid ${item.color}59`,
+                                                display: 'flex',
+                                                alignItems: 'center',
+                                                justifyContent: 'center',
+                                                color: item.color,
+                                                fontSize: screens.md ? 15 : 13,
+                                                flexShrink: 0,
                                             }}
                                         >
-                                            {item.label}
-                                        </Text>
-                                        <Text
-                                            style={{
-                                                display: 'block',
-                                                fontSize: screens.md ? 16 : 14,
-                                                fontWeight: 700,
-                                                color: token.colorTextLightSolid,
-                                                whiteSpace: 'nowrap',
-                                                overflow: 'hidden',
-                                                textOverflow: 'ellipsis',
-                                            }}
-                                            title={item.value}
+                                            {item.icon}
+                                        </div>
+                                        <div
+                                            style={
+                                                screens.md
+                                                    ? { width: item.columnWidth, flexShrink: 0 }
+                                                    : { minWidth: 0 }
+                                            }
                                         >
-                                            {item.value}
-                                        </Text>
-                                    </div>
-                                </Flex>
+                                            <Text
+                                                style={{
+                                                    display: 'block',
+                                                    fontSize: 12,
+                                                    color: '#ffffff',
+                                                    opacity: 0.8,
+                                                    whiteSpace: 'nowrap',
+                                                    overflow: 'hidden',
+                                                    textOverflow: 'ellipsis',
+                                                }}
+                                            >
+                                                {item.label}
+                                            </Text>
+                                            <Text
+                                                style={{
+                                                    display: 'block',
+                                                    fontSize: screens.md ? 16 : 14,
+                                                    fontWeight: 700,
+                                                    color: token.colorTextLightSolid,
+                                                    whiteSpace: 'nowrap',
+                                                    overflow: 'hidden',
+                                                    textOverflow: 'ellipsis',
+                                                }}
+                                                title={
+                                                    stats.hasShiftSplit && item.splitKeys
+                                                        ? undefined
+                                                        : item.value
+                                                }
+                                            >
+                                                {item.value}
+                                            </Text>
+                                        </div>
+                                    </Flex>
+                                </ShiftSplitTooltip>
                             ))}
                         </div>
                     </Flex>
@@ -334,6 +362,7 @@ const SpaceNode: React.FC<SpaceNodeProps> = ({
                                             onMachineClick={onMachineClick}
                                             viewFilter={viewFilter}
                                             isLastSibling={index === space.children.length - 1}
+                                            showShiftSplit={showShiftSplit}
                                         />
                                     ))}
                                 </div>
@@ -588,6 +617,7 @@ const SpaceNode: React.FC<SpaceNodeProps> = ({
                             onMachineClick={onMachineClick}
                             viewFilter={viewFilter}
                             isLastSibling={index === space.children.length - 1}
+                            showShiftSplit={showShiftSplit}
                         />
                     ))}
                 </div>

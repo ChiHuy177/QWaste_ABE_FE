@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
+import { useRouter } from 'next/navigation';
 import { Dropdown, Badge, Button, theme, Typography } from 'antd';
 import { BellOutlined, CheckOutlined } from '@ant-design/icons';
 import NotificationList from './NotificationList';
@@ -8,8 +9,12 @@ import { NotificationService } from '@/services/NotificationService';
 import { useTranslation } from 'react-i18next';
 import { useAppSelector, useAppDispatch } from '@/stores/hook';
 import { notificationActions } from '@/stores/NotificationStore';
+import { useAbility } from '@/contexts/AbilityContext';
+import { Notification } from '@/types/Notification';
 
 const { Text } = Typography;
+
+const LONG_STOP_TITLE_KEY = 'notification.machine_incident.long_stop.title';
 
 export default function NotificationDropdown() {
     const [open, setOpen] = useState(false);
@@ -19,6 +24,8 @@ export default function NotificationDropdown() {
     const notificationListRef = useRef<{ markAllAsReadLocal: () => void } | null>(null);
 
     const dispatch = useAppDispatch();
+    const router = useRouter();
+    const ability = useAbility();
     const unreadCount = useAppSelector((state) => state.notification.unreadCount);
 
     useEffect(() => {
@@ -53,6 +60,14 @@ export default function NotificationDropdown() {
         } catch (error) {
             console.error('Error marking all as read:', error);
         }
+    };
+
+    const openLongStopIncidents = (notification: Notification) => {
+        if (notification.titleKey !== LONG_STOP_TITLE_KEY) return;
+        const machineId = notification.payload.machineId;
+        if (typeof machineId !== 'string' || !ability.can('view', 'machine_incident')) return;
+        setOpen(false);
+        router.push(`/admin/error-management?machineId=${encodeURIComponent(machineId)}`);
     };
 
     const handleOpenChange = (visible: boolean) => {
@@ -135,6 +150,7 @@ export default function NotificationDropdown() {
                 onNotificationClick={(notification) => {
                     console.log('Notification clicked:', notification);
                     dispatch(notificationActions.fetchUnreadCount());
+                    openLongStopIncidents(notification);
                 }}
             />
         </div>

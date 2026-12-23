@@ -11,6 +11,10 @@ export const productionPlanQueryKeys = {
         [...productionPlanQueryKeys.all, 'monitor', 'daily', dateIso] as const,
 };
 
+export const businessDayQueryKeys = {
+    current: ['businessDays', 'current'] as const,
+};
+
 // Bare key ['machines','list'] — nằm trong prefix invalidation của categories/machineList
 // (machineQueryKeys.lists), nên CRUD máy ở trang đó cũng invalidate cache picker này.
 export const machineQueryKeys = {

@@ -2,10 +2,19 @@
 
 import type { CSSProperties, ReactNode } from 'react';
 import { Button, Flex, Tooltip, Typography, theme } from 'antd';
-import { CheckCircleOutlined, ExclamationCircleOutlined } from '@ant-design/icons';
+import {
+    CheckCircleOutlined,
+    ExclamationCircleOutlined,
+    PlayCircleOutlined,
+} from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import type { MonitorRowVM } from '../../components/types';
-import { getElapsedMinutes, isIncidentConfirmed, isReadyToComplete } from '../utils/incidentStatus';
+import {
+    getElapsedMinutes,
+    isIncidentConfirmed,
+    isPartialFollowUpAvailable,
+    isReadyToComplete,
+} from '../utils/incidentStatus';
 import type { MonitorMachineGroup } from '../hooks/useMonitorMachineGroups';
 import styles from '../../components/ProductionPlanTable.module.css';
 
@@ -33,13 +42,18 @@ export default function MonitorTimelineTab({
     if (loading) return null;
 
     const unconfirmed = products
-        .filter((row) => row.status === 'PAUSE' && !isIncidentConfirmed(row) && !isReadyToComplete(row))
+        .filter(
+            (row) => row.status === 'PAUSE' && !isIncidentConfirmed(row) && !isReadyToComplete(row)
+        )
         .map((row) => ({ row, elapsed: getElapsedMinutes(row.updatedAt) }))
         .sort((a, b) => (b.elapsed ?? -1) - (a.elapsed ?? -1));
-    const confirmedList = products.filter((row) => row.status === 'PAUSE' && isIncidentConfirmed(row));
+    const confirmedList = products.filter(
+        (row) => row.status === 'PAUSE' && isIncidentConfirmed(row)
+    );
     const readyToCompleteList = products.filter(
         (row) => row.status === 'PAUSE' && !isIncidentConfirmed(row) && isReadyToComplete(row)
     );
+    const followUpList = products.filter(isPartialFollowUpAvailable);
 
     const legend: Array<{ key: string; swatch: CSSProperties }> = [
         { key: 'legendComplete', swatch: { background: token.colorSuccess } },
@@ -117,11 +131,21 @@ export default function MonitorTimelineTab({
                                     pointerEvents: 'none',
                                 }}
                             />
-                            <Flex align="center" justify="space-between" style={{ marginBottom: 3 }}>
+                            <Flex
+                                align="center"
+                                justify="space-between"
+                                style={{ marginBottom: 3 }}
+                            >
                                 <Text strong style={{ fontSize: 12.5 }}>
                                     {row.machineCode}
                                 </Text>
-                                <Text style={{ fontSize: 11, fontWeight: 700, color: token.colorError }}>
+                                <Text
+                                    style={{
+                                        fontSize: 11,
+                                        fontWeight: 700,
+                                        color: token.colorError,
+                                    }}
+                                >
                                     {elapsed !== null
                                         ? t('productionPlan.monitor.minutesAgo', { count: elapsed })
                                         : notAvailable}
@@ -129,7 +153,11 @@ export default function MonitorTimelineTab({
                             </Flex>
                             <div style={{ fontSize: 12, marginBottom: 2 }}>{row.name}</div>
                             <div
-                                style={{ fontSize: 11, color: token.colorTextSecondary, marginBottom: 7 }}
+                                style={{
+                                    fontSize: 11,
+                                    color: token.colorTextSecondary,
+                                    marginBottom: 7,
+                                }}
                             >
                                 {row.incidentReason
                                     ? t(`productionPlan.incidentReason.${row.incidentReason}`)
@@ -181,11 +209,21 @@ export default function MonitorTimelineTab({
                                     marginBottom: 8,
                                 }}
                             >
-                                <Flex align="center" justify="space-between" style={{ marginBottom: 3 }}>
+                                <Flex
+                                    align="center"
+                                    justify="space-between"
+                                    style={{ marginBottom: 3 }}
+                                >
                                     <Text strong style={{ fontSize: 12.5 }}>
                                         {row.machineCode}
                                     </Text>
-                                    <Text style={{ fontSize: 11, fontWeight: 700, color: token.colorSuccess }}>
+                                    <Text
+                                        style={{
+                                            fontSize: 11,
+                                            fontWeight: 700,
+                                            color: token.colorSuccess,
+                                        }}
+                                    >
                                         {row.plannedQuantity}/{row.plannedQuantity}
                                     </Text>
                                 </Flex>
@@ -195,7 +233,10 @@ export default function MonitorTimelineTab({
                                     block
                                     type="primary"
                                     icon={<CheckCircleOutlined />}
-                                    style={{ background: token.colorSuccess, borderColor: token.colorSuccess }}
+                                    style={{
+                                        background: token.colorSuccess,
+                                        borderColor: token.colorSuccess,
+                                    }}
                                     onClick={() => onOpenIncident(row)}
                                 >
                                     {t('productionPlan.monitor.incident.completeButton')}
@@ -245,6 +286,64 @@ export default function MonitorTimelineTab({
                     </>
                 )}
 
+                {followUpList.length > 0 && (
+                    <>
+                        <div
+                            style={{
+                                borderTop: `1px solid ${token.colorBorderSecondary}`,
+                                margin: '10px 0',
+                            }}
+                        />
+                        <Text
+                            type="secondary"
+                            style={{
+                                fontSize: 11,
+                                fontWeight: 700,
+                                textTransform: 'uppercase',
+                                letterSpacing: 0.4,
+                                display: 'block',
+                                marginBottom: 6,
+                            }}
+                        >
+                            {t('productionPlan.monitor.timeline.awaitingFollowUp')}
+                        </Text>
+                        {followUpList.map((row) => (
+                            <div
+                                key={row.productionPlanId}
+                                style={{
+                                    borderRadius: 10,
+                                    background: token.colorSuccessBg,
+                                    border: `1px solid ${token.colorSuccessBorder}`,
+                                    padding: '9px 10px',
+                                    marginBottom: 8,
+                                }}
+                            >
+                                <Flex
+                                    align="center"
+                                    justify="space-between"
+                                    style={{ marginBottom: 3 }}
+                                >
+                                    <Text strong style={{ fontSize: 12.5 }}>
+                                        {row.machineCode}
+                                    </Text>
+                                    <Text style={{ fontSize: 11, fontWeight: 700 }}>
+                                        {row.actualQuantity ?? 0}/{row.plannedQuantity}
+                                    </Text>
+                                </Flex>
+                                <div style={{ fontSize: 12, marginBottom: 7 }}>{row.name}</div>
+                                <Button
+                                    size="small"
+                                    block
+                                    icon={<PlayCircleOutlined />}
+                                    onClick={() => onOpenIncident(row)}
+                                >
+                                    {t('productionPlan.monitor.followUpButton')}
+                                </Button>
+                            </div>
+                        ))}
+                    </>
+                )}
+
                 <div
                     style={{
                         marginTop: 14,
@@ -289,10 +388,14 @@ export default function MonitorTimelineTab({
                         </div>
                         <div className={styles.monitorTimelineLane}>
                             {group.rows.map((row) => {
-                                const confirmed = row.status === 'PAUSE' && isIncidentConfirmed(row);
-                                const readyToComplete = row.status === 'PAUSE' && isReadyToComplete(row);
+                                const confirmed =
+                                    row.status === 'PAUSE' && isIncidentConfirmed(row);
+                                const readyToComplete =
+                                    row.status === 'PAUSE' && isReadyToComplete(row);
                                 const elapsed =
-                                    row.status === 'PAUSE' ? getElapsedMinutes(row.updatedAt) : null;
+                                    row.status === 'PAUSE'
+                                        ? getElapsedMinutes(row.updatedAt)
+                                        : null;
                                 const reasonLabel = row.incidentReason
                                     ? t(`productionPlan.incidentReason.${row.incidentReason}`)
                                     : notAvailable;
@@ -320,7 +423,10 @@ export default function MonitorTimelineTab({
                                     icon =
                                         confirmed || readyToComplete ? (
                                             <CheckCircleOutlined
-                                                style={{ marginRight: 4, color: token.colorSuccess }}
+                                                style={{
+                                                    marginRight: 4,
+                                                    color: token.colorSuccess,
+                                                }}
                                             />
                                         ) : (
                                             <ExclamationCircleOutlined
@@ -347,17 +453,24 @@ export default function MonitorTimelineTab({
                                                     {row.plannedQuantity}
                                                 </div>
                                                 <div>
-                                                    {t('productionPlan.monitor.kanban.producedQty')}:{' '}
-                                                    {notAvailable}
+                                                    {t('productionPlan.monitor.kanban.producedQty')}
+                                                    : {notAvailable}
+                                                </div>
+                                                <div>
+                                                    {t('productionPlan.table.headers.sequenceNo')}:{' '}
+                                                    {row.sequenceNo ?? notAvailable}
                                                 </div>
                                                 {row.status === 'PAUSE' && (
                                                     <>
                                                         <div>{reasonLabel}</div>
                                                         <div>
                                                             {elapsed !== null
-                                                                ? t('productionPlan.monitor.pausedFor', {
-                                                                      count: elapsed,
-                                                                  })
+                                                                ? t(
+                                                                      'productionPlan.monitor.pausedFor',
+                                                                      {
+                                                                          count: elapsed,
+                                                                      }
+                                                                  )
                                                                 : notAvailable}
                                                         </div>
                                                     </>

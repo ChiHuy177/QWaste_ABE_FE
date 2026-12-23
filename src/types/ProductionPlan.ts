@@ -15,7 +15,13 @@ export type IncidentReason =
     | 'OTHER';
 
 export type ProductionPlanStatusTrigger =
-    'MQTT_RUN' | 'MQTT_ERROR' | 'MQTT_OFFLINE' | 'MQTT_IDLE' | 'AUTO_ADVANCE' | 'MANUAL';
+    | 'MQTT_RUN'
+    | 'MQTT_ERROR'
+    | 'MQTT_OFFLINE'
+    | 'MQTT_IDLE'
+    | 'MQTT_RESET'
+    | 'AUTO_ADVANCE'
+    | 'MANUAL';
 
 export type ImportOption = 'CANCEL' | 'OVERWRITE_ALL' | 'OVERWRITE_RETAIN';
 
@@ -28,6 +34,8 @@ export interface ProductionPlanListItem {
     actualQuantity: number | null;
     status: ProductionPlanStatus;
     sequence: number | null;
+    sequenceNo: number | null;
+    hasActiveChild: boolean;
     isDeleted: boolean;
 }
 
@@ -70,6 +78,8 @@ export interface ProductionPlanDetail {
     plannedDate: string; // yyyy-MM-dd
     status: ProductionPlanStatus;
     sequence: number | null;
+    sequenceNo: number | null;
+    hasActiveChild: boolean;
     note: string | null;
     auditMetaData?: AuditMetaData;
     softDeleteMetaData?: SoftDeleteMetaData;
@@ -83,6 +93,8 @@ export interface ProductionPlanMutationResponse {
     plannedQuantity: number;
     status: ProductionPlanStatus;
     sequence: number | null;
+    sequenceNo: number | null;
+    hasActiveChild: boolean;
     machineId: string;
     machineCode: string;
     isDeleted: boolean;
@@ -223,7 +235,8 @@ export interface ProductionPlanProductionChangedPayload {
 }
 
 export type ProductionPlanWsPayload =
-    ProductionPlanStatusChangedPayload | ProductionPlanProductionChangedPayload;
+    | ProductionPlanStatusChangedPayload
+    | ProductionPlanProductionChangedPayload;
 
 // ─── Import ──────────────────────────────────────────────────────────────────
 

@@ -1,5 +1,4 @@
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
-import dayjs from 'dayjs';
 import type {
     PlanModalState,
     PlanRowTarget,
@@ -11,7 +10,7 @@ export type ProductionPlanActiveView = 'daily' | 'weekly' | 'matrix';
 export interface IProductionPlanStoreState {
     activeView: ProductionPlanActiveView;
     /** yyyy-MM-dd — Dayjs không serializable, convert ở nơi đọc. */
-    selectedDate: string;
+    selectedDate: string | null;
     machineFilter: string;
     modalState: PlanModalState;
     deleteState: PlanRowTarget | null;
@@ -23,7 +22,7 @@ export interface IProductionPlanStoreState {
 
 const initialState: IProductionPlanStoreState = {
     activeView: 'daily',
-    selectedDate: dayjs().format('YYYY-MM-DD'),
+    selectedDate: null,
     machineFilter: '',
     modalState: { open: false },
     deleteState: null,

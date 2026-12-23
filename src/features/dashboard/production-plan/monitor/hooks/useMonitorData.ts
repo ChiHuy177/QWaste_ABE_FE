@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import dayjs from 'dayjs';
 import { useApiErrorHandler } from '@/hooks/useApiErrorHandler';
 import { useProductionMonitor, type PlanStatusEntry } from '@/hooks/useProductionMonitor';
 import { ProductionPlanService } from '@/services/ProductionPlanService';
@@ -10,9 +9,9 @@ import type { ProductionPlanDailyMachineGroup } from '@/types/ProductionPlan';
 import { mapDailyGroups } from '../../utils/planMappers';
 import { useMachineOptions } from '../../hooks/useMachineOptions';
 import { productionPlanQueryKeys } from '../../hooks/queryKeys';
+import { useCurrentBusinessDay } from '../../hooks/useCurrentBusinessDay';
 import type { MonitorRowVM } from '../../components/types';
 
-const DATE_FORMAT = 'YYYY-MM-DD';
 const MACHINE_PAGE_SIZE = 100;
 
 export const useMonitorData = () => {
@@ -20,8 +19,8 @@ export const useMonitorData = () => {
     const queryClient = useQueryClient();
     const { machineInfoMap, isLoading: isMachinesLoading } = useMachineOptions();
 
-    // Monitor luôn nhìn hôm nay.
-    const todayIso = useMemo(() => dayjs().format(DATE_FORMAT), []);
+    const { businessDate, isLoading: isBusinessDayLoading } = useCurrentBusinessDay();
+    const todayIso = businessDate ?? '';
 
     const baseRowsQuery = useQuery({
         queryKey: productionPlanQueryKeys.monitorDaily(todayIso),
@@ -32,7 +31,7 @@ export const useMonitorData = () => {
             });
             return page.content;
         },
-        enabled: !isMachinesLoading,
+        enabled: !isMachinesLoading && !!businessDate,
     });
 
     useEffect(() => {
@@ -57,6 +56,8 @@ export const useMonitorData = () => {
                     plannedQuantity: product.schedule[0],
                     actualQuantity: product.actualQuantity,
                     status: product.status,
+                    sequenceNo: product.sequenceNo,
+                    hasActiveChild: product.hasActiveChild,
                     updatedAt: null,
                 }))
         );
@@ -68,6 +69,11 @@ export const useMonitorData = () => {
                 queryKey: productionPlanQueryKeys.monitorDaily(todayIso),
             }),
         [queryClient, todayIso]
+    );
+
+    const invalidatePlanQueries = useCallback(
+        () => queryClient.invalidateQueries({ queryKey: productionPlanQueryKeys.all }),
+        [queryClient]
     );
 
     const machineIds = useMemo(
@@ -84,6 +90,7 @@ export const useMonitorData = () => {
         dateIso: todayIso,
         knownPlanIds,
         onUnknownPlan: refresh,
+        onSequenceChanged: invalidatePlanQueries,
     });
 
     const mergeCacheRef = useRef(
@@ -118,8 +125,10 @@ export const useMonitorData = () => {
 
     return {
         products,
-        isLoading: baseRowsQuery.isLoading || baseRowsQuery.isFetching,
+        businessDate,
+        isLoading: isBusinessDayLoading || baseRowsQuery.isLoading || baseRowsQuery.isFetching,
         refresh,
+        invalidatePlanQueries,
         isConnected,
         lastUpdate,
     };

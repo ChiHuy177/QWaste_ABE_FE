@@ -1,20 +1,7 @@
 'use client';
 
 import React from 'react';
-import {
-    Button,
-    Card,
-    Col,
-    Flex,
-    Modal,
-    Row,
-    Space,
-    Spin,
-    Tag,
-    Tooltip,
-    Typography,
-    theme,
-} from 'antd';
+import { Button, Card, Col, Flex, Modal, Row, Space, Spin, Tag, Typography, theme } from 'antd';
 import {
     ClockCircleOutlined,
     EditOutlined,
@@ -32,7 +19,8 @@ import {
 } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import dayjs from 'dayjs';
-import { MachineIncidentItem } from '@/types/MachineIncident';
+import { MachineIncidentDetail, MachineIncidentItem } from '@/types/MachineIncident';
+import { useApiErrorHandler } from '@/hooks/useApiErrorHandler';
 import { MachineIncidentService } from '@/services/MachineIncidentService';
 
 const { Text, Paragraph } = Typography;
@@ -53,25 +41,33 @@ export const ErrorDetailModal: React.FC<ErrorDetailModalProps> = ({
     const { t } = useTranslation();
     const { token } = theme.useToken();
     const [fetchingDetail, setFetchingDetail] = React.useState(false);
-    const [detailData, setDetailData] = React.useState<MachineIncidentItem | null>(incident);
+    const { handleError } = useApiErrorHandler();
+    const [selectedId, setSelectedId] = React.useState<string | null>(null);
+    const [detailData, setDetailData] = React.useState<
+        (MachineIncidentItem & Partial<MachineIncidentDetail>) | null
+    >(incident);
 
     const currentIncident = detailData || incident;
+    const groupIncidents = detailData?.groupIncidents ?? [];
 
     React.useEffect(() => {
         if (open && incident?.machineIncidentId) {
-            setDetailData(incident);
+            if (!selectedId) setDetailData(incident);
             let isMounted = true;
             const fetchDetail = async () => {
                 try {
                     setFetchingDetail(true);
                     const data = await MachineIncidentService.getIncidentDetail(
-                        incident.machineIncidentId
+                        selectedId ?? incident.machineIncidentId
                     );
                     if (isMounted && data) {
                         setDetailData(data);
                     }
                 } catch (err) {
-                    console.error('Failed to fetch incident detail:', err);
+                    if (isMounted) {
+                        handleError(err, { fallbackKey: 'errorManagement.drawer.fetchError' });
+                        setSelectedId(null);
+                    }
                 } finally {
                     if (isMounted) {
                         setFetchingDetail(false);
@@ -85,12 +81,14 @@ export const ErrorDetailModal: React.FC<ErrorDetailModalProps> = ({
             };
         } else if (!open) {
             setDetailData(null);
+            setSelectedId(null);
         }
-    }, [open, incident]);
+    }, [open, incident, selectedId, handleError]);
 
     if (!currentIncident) return null;
 
-    const isOngoing = !currentIncident.endTime;
+    const isCancelled = currentIncident.status === 'CANCELLED';
+    const isOngoing = !currentIncident.endTime && !isCancelled;
 
     const formatDateTime = (dateStr?: string | null) => {
         if (!dateStr) return '—';
@@ -143,6 +141,21 @@ export const ErrorDetailModal: React.FC<ErrorDetailModalProps> = ({
     };
 
     const renderStatusTag = () => {
+        if (isCancelled) {
+            return (
+                <Tag
+                    style={{
+                        borderRadius: token.borderRadiusSM,
+                        fontWeight: 600,
+                        padding: '2px 8px',
+                        margin: 0,
+                    }}
+                >
+                    {t('errorManagement.statuses.CANCELLED')}
+                </Tag>
+            );
+        }
+
         if (isOngoing) {
             return (
                 <Tag
@@ -258,15 +271,7 @@ export const ErrorDetailModal: React.FC<ErrorDetailModalProps> = ({
                     <Button onClick={onClose} icon={<CloseOutlined />}>
                         {t('common.close', { defaultValue: 'Đóng' })}
                     </Button>
-                    {isOngoing ? (
-                        <Tooltip title={t('errorManagement.table.cannotUpdateOngoing')}>
-                            <span>
-                                <Button type="primary" icon={<EditOutlined />} disabled>
-                                    {t('errorManagement.table.edit')}
-                                </Button>
-                            </span>
-                        </Tooltip>
-                    ) : (
+                    {!isCancelled && (
                         <Button
                             type="primary"
                             icon={<EditOutlined />}
@@ -495,7 +500,7 @@ export const ErrorDetailModal: React.FC<ErrorDetailModalProps> = ({
                                         >
                                             {t('errorManagement.table.columns.endTime')}
                                         </Text>
-                                        {currentIncident.endTime ? (
+                                        {!isOngoing ? (
                                             <Text
                                                 style={{
                                                     fontSize: 13,
@@ -563,7 +568,7 @@ export const ErrorDetailModal: React.FC<ErrorDetailModalProps> = ({
                                                 marginTop: 2,
                                             }}
                                         >
-                                            {isOngoing || currentIncident.durationMinutes === null
+                                            {isOngoing
                                                 ? t('errorManagement.table.ongoingBadge')
                                                 : formatDuration(currentIncident.durationMinutes)}
                                         </Text>
@@ -588,6 +593,65 @@ export const ErrorDetailModal: React.FC<ErrorDetailModalProps> = ({
                         </Row>
                     </div>
                 </div>
+
+                {groupIncidents.length > 0 && (
+                    <Flex vertical gap={8} style={{ marginBottom: 20 }}>
+                        <Text strong>
+                            {t('errorManagement.drawer.groupIncidents', {
+                                total: groupIncidents.length,
+                            })}
+                        </Text>
+                        {groupIncidents.length > 1 && (
+                            <Flex gap={8} wrap>
+                                {groupIncidents.map((item) => {
+                                    const isCurrent =
+                                        item.machineIncidentId ===
+                                        currentIncident.machineIncidentId;
+                                    return (
+                                        <Button
+                                            key={item.machineIncidentId}
+                                            size="small"
+                                            type={isCurrent ? 'primary' : 'default'}
+                                            aria-pressed={isCurrent}
+                                            title={`${formatDateTime(item.startTime)} → ${
+                                                item.endTime
+                                                    ? formatDateTime(item.endTime)
+                                                    : t('errorManagement.table.ongoingBadge')
+                                            }`}
+                                            onClick={() => setSelectedId(item.machineIncidentId)}
+                                        >
+                                            {item.incidentCode}
+                                        </Button>
+                                    );
+                                })}
+                            </Flex>
+                        )}
+                    </Flex>
+                )}
+
+                <Flex gap={8} wrap style={{ marginBottom: 20 }}>
+                    <Tag style={{ margin: 0 }}>
+                        {t('errorManagement.table.columns.errorType')}:{' '}
+                        {currentIncident.errorType
+                            ? t(`errorManagement.errorTypes.${currentIncident.errorType}`)
+                            : t('errorManagement.table.noErrorTypeYet')}
+                    </Tag>
+                    {currentIncident.moldCode && (
+                        <Tag style={{ margin: 0 }}>
+                            {t('errorManagement.table.columns.mold')}: {currentIncident.moldCode}
+                        </Tag>
+                    )}
+                    {currentIncident.endReason && (
+                        <Tag style={{ margin: 0 }}>
+                            {t(`errorManagement.endReasons.${currentIncident.endReason}`)}
+                        </Tag>
+                    )}
+                    {currentIncident.longStopAt && (
+                        <Tag color="error" style={{ margin: 0 }}>
+                            {t('errorManagement.table.longStopBadge')}
+                        </Tag>
+                    )}
+                </Flex>
 
                 {/* Root Cause & Resolution Cards */}
                 <Row gutter={[16, 16]} style={{ marginBottom: 18 }}>

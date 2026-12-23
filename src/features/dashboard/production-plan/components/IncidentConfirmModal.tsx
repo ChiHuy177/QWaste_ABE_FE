@@ -5,19 +5,23 @@ import { Alert, Divider, Flex, Input, Modal, Select, Tag, Typography, theme } fr
 import {
     CheckCircleOutlined,
     ExclamationCircleOutlined,
+    PlayCircleOutlined,
     StopOutlined,
     ToolOutlined,
 } from '@ant-design/icons';
 import dayjs from 'dayjs';
+import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 import { useApiErrorHandler } from '@/hooks/useApiErrorHandler';
+import { usePermissionCheck } from '@/hooks/usePermissionCheck';
 import { ProductionPlanService } from '@/services/ProductionPlanService';
-import type { IncidentReason } from '@/types/ProductionPlan';
+import type { IncidentReason, ProductionPlanStatus } from '@/types/ProductionPlan';
 import type { MoldPickingResponse } from '@/types/Mold';
 import { useCompatibleMachines } from '../hooks/useCompatibleMachines';
 import { useMachineOptions } from '../hooks/useMachineOptions';
 import { useWeeklyMachineGrid } from '../hooks/useWeeklyMachineGrid';
+import { syncPlanHasActiveChild } from '../hooks/planCache';
 import { getTodayScheduleIndex, getWeekStart } from '../utils/dateUtils';
 import { MonitorRowVM, SelectOptionVM } from './types';
 import { getIncidentReasonOptions, isIncidentNoteRequired } from '../utils/incidentOptions';
@@ -31,7 +35,13 @@ const DATE_FORMAT = 'YYYY-MM-DD';
 // cuối hàng đợi" của (machine, plannedDate) đích, giống cách useTransferPlan.ts đang làm.
 const APPEND_TO_QUEUE_END = 999_999;
 
-type IncidentOption = 1 | 2 | 3; // 1 = terminate, 2 = defer, 3 = temp pause
+type IncidentOption = 1 | 2 | 3 | 4; // 1 = terminate, 2 = defer, 3 = temp pause, 4 = continue
+
+const OPTIONS_BY_STATUS: Partial<Record<ProductionPlanStatus, IncidentOption[]>> = {
+    PENDING: [1],
+    PAUSE: [3],
+    PARTIAL: [2, 4],
+};
 
 interface Props {
     open: boolean;
@@ -41,6 +51,7 @@ interface Props {
     moldOptions: SelectOptionVM[];
     /** moldId hiện tại của plan (resolve từ moldCode) — default cho defer. */
     currentMoldId?: string;
+    businessDate?: string;
     onClose: () => void;
     /** Gọi sau khi action thành công để page refetch. */
     onDone: () => void;
@@ -52,12 +63,26 @@ export default function IncidentConfirmModal({
     molds,
     moldOptions,
     currentMoldId,
+    businessDate,
     onClose,
     onDone,
 }: Props) {
     const { t } = useTranslation();
+    const queryClient = useQueryClient();
     const { token } = theme.useToken();
     const { handleError } = useApiErrorHandler();
+    const { can } = usePermissionCheck();
+
+    const canIncident = can('incident', 'production_plan');
+    const canContinue = can('continue', 'production_plan');
+    const rowStatus = row?.status;
+    const availableOptions = useMemo(
+        () =>
+            (rowStatus ? (OPTIONS_BY_STATUS[rowStatus] ?? []) : []).filter((option) =>
+                option === 4 ? canContinue : canIncident
+            ),
+        [canContinue, canIncident, rowStatus]
+    );
 
     const [selected, setSelected] = useState<IncidentOption | null>(null);
     const [incidentReason, setIncidentReason] = useState<IncidentReason | undefined>(undefined);
@@ -72,8 +97,9 @@ export default function IncidentConfirmModal({
     const [gridSelectedDayIndex, setGridSelectedDayIndex] = useState<number | null>(null);
     const [gridSelectedMachineId, setGridSelectedMachineId] = useState<string | null>(null);
 
-    const weekStart = useMemo(() => getWeekStart(dayjs()), []);
-    const todayIndex = useMemo(() => getTodayScheduleIndex(), []);
+    const today = useMemo(() => (businessDate ? dayjs(businessDate) : dayjs()), [businessDate]);
+    const weekStart = useMemo(() => getWeekStart(today), [today]);
+    const todayIndex = useMemo(() => getTodayScheduleIndex(today.toDate()), [today]);
     const gridWeekStart = useMemo(
         () => weekStart.add(gridWeekOffset * 7, 'day'),
         [weekStart, gridWeekOffset]
@@ -111,7 +137,8 @@ export default function IncidentConfirmModal({
             return;
         }
         setDeferMoldId(currentMoldId);
-    }, [currentMoldId, open]);
+        setSelected(availableOptions.length === 1 ? availableOptions[0] : null);
+    }, [availableOptions, currentMoldId, open]);
 
     // Đổi khuôn hoặc đổi tuần → tập máy tương thích/lưới đổi theo → bỏ ô đã chọn, tránh gửi
     // nhầm máy không còn hợp lệ với lựa chọn mới.
@@ -149,24 +176,34 @@ export default function IncidentConfirmModal({
     // thay vì bắt chọn 1 trong 3 phương án + điền incidentReason/note (BE chưa có endpoint
     // complete riêng, xem ProductionPlanService.completeProductionPlan).
     const isFullyProduced =
-        !!row && actualQuantity !== null && actualQuantity >= row.plannedQuantity;
+        !!row &&
+        row.status === 'PAUSE' &&
+        actualQuantity !== null &&
+        actualQuantity >= row.plannedQuantity;
     const noteRequired = isIncidentNoteRequired(incidentReason);
 
     const canConfirm =
-        selected !== null &&
-        !!incidentReason &&
-        (!noteRequired || note.trim().length > 0) &&
-        (selected !== 2 ||
-            (gridSelectedDayIndex !== null && !!gridSelectedMachineId && !!deferMoldId));
+        selected === 4 ||
+        (selected !== null &&
+            !!incidentReason &&
+            (!noteRequired || note.trim().length > 0) &&
+            (selected !== 2 ||
+                (gridSelectedDayIndex !== null && !!gridSelectedMachineId && !!deferMoldId)));
 
     const handleConfirm = async () => {
-        if (!canConfirm || !row || !incidentReason || selected === null) return;
+        if (!canConfirm || !row || selected === null) return;
 
         try {
             setSubmitting(true);
             const trimmedNote = note.trim() || undefined;
 
-            if (selected === 1) {
+            if (selected === 4) {
+                const result = await ProductionPlanService.continueProductionPlan(
+                    row.productionPlanId
+                );
+                syncPlanHasActiveChild(queryClient, result.originalProductionPlan);
+                toast.success(t('productionPlan.continue.success', { code: row.code }));
+            } else if (selected === 1 && incidentReason) {
                 await ProductionPlanService.terminateProductionPlan(row.productionPlanId, {
                     incidentReason,
                     reason: trimmedNote,
@@ -174,26 +211,30 @@ export default function IncidentConfirmModal({
                 toast.success(
                     t('productionPlan.monitor.incident.successTerminate', { code: row.code })
                 );
-            } else if (selected === 2) {
+            } else if (selected === 2 && incidentReason) {
                 const plannedDate = gridWeekStart
                     .add(gridSelectedDayIndex!, 'day')
                     .format(DATE_FORMAT);
 
-                await ProductionPlanService.deferProductionPlan(row.productionPlanId, {
-                    plannedDate,
-                    machineId: gridSelectedMachineId!,
-                    moldId: deferMoldId!,
-                    sequence: APPEND_TO_QUEUE_END,
-                    incidentReason,
-                    note: trimmedNote,
-                });
+                const result = await ProductionPlanService.deferProductionPlan(
+                    row.productionPlanId,
+                    {
+                        plannedDate,
+                        machineId: gridSelectedMachineId!,
+                        moldId: deferMoldId!,
+                        sequence: APPEND_TO_QUEUE_END,
+                        incidentReason,
+                        note: trimmedNote,
+                    }
+                );
+                syncPlanHasActiveChild(queryClient, result.originalProductionPlan);
                 toast.success(
                     t('productionPlan.monitor.incident.successDefer', {
                         code: row.code,
                         remaining,
                     })
                 );
-            } else {
+            } else if (incidentReason) {
                 await ProductionPlanService.pauseProductionPlan(row.productionPlanId, {
                     incidentReason,
                     reason: trimmedNote,
@@ -235,36 +276,46 @@ export default function IncidentConfirmModal({
     };
 
     const optionConfigs = useMemo(
-        () => [
-            {
-                option: 1 as IncidentOption,
-                icon: StopOutlined,
-                color: token.colorError,
-                bg: token.colorErrorBg,
-                title: t('productionPlan.monitor.incident.option1Title'),
-                useCase: t('productionPlan.monitor.incident.option1UseCase'),
-                description: t('productionPlan.monitor.incident.option1Desc'),
-            },
-            {
-                option: 2 as IncidentOption,
-                icon: ToolOutlined,
-                color: token.colorWarning,
-                bg: token.colorWarningBg,
-                title: t('productionPlan.monitor.incident.option2Title'),
-                useCase: t('productionPlan.monitor.incident.option2UseCase'),
-                description: t('productionPlan.monitor.incident.option2Desc'),
-            },
-            {
-                option: 3 as IncidentOption,
-                icon: CheckCircleOutlined,
-                color: token.colorInfo,
-                bg: token.colorInfoBg,
-                title: t('productionPlan.monitor.incident.option3Title'),
-                useCase: t('productionPlan.monitor.incident.option3UseCase'),
-                description: t('productionPlan.monitor.incident.option3Desc'),
-            },
-        ],
-        [t, token]
+        () =>
+            [
+                {
+                    option: 1 as IncidentOption,
+                    icon: StopOutlined,
+                    color: token.colorError,
+                    bg: token.colorErrorBg,
+                    title: t('productionPlan.monitor.incident.option1Title'),
+                    useCase: t('productionPlan.monitor.incident.option1UseCase'),
+                    description: t('productionPlan.monitor.incident.option1Desc'),
+                },
+                {
+                    option: 2 as IncidentOption,
+                    icon: ToolOutlined,
+                    color: token.colorWarning,
+                    bg: token.colorWarningBg,
+                    title: t('productionPlan.monitor.incident.option2Title'),
+                    useCase: t('productionPlan.monitor.incident.option2UseCase'),
+                    description: t('productionPlan.monitor.incident.option2Desc'),
+                },
+                {
+                    option: 3 as IncidentOption,
+                    icon: CheckCircleOutlined,
+                    color: token.colorInfo,
+                    bg: token.colorInfoBg,
+                    title: t('productionPlan.monitor.incident.option3Title'),
+                    useCase: t('productionPlan.monitor.incident.option3UseCase'),
+                    description: t('productionPlan.monitor.incident.option3Desc'),
+                },
+                {
+                    option: 4 as IncidentOption,
+                    icon: PlayCircleOutlined,
+                    color: token.colorSuccess,
+                    bg: token.colorSuccessBg,
+                    title: t('productionPlan.monitor.incident.option4Title'),
+                    useCase: t('productionPlan.monitor.incident.option4UseCase'),
+                    description: t('productionPlan.monitor.incident.option4Desc'),
+                },
+            ].filter(({ option }) => availableOptions.includes(option)),
+        [availableOptions, t, token]
     );
 
     if (!row) return null;
@@ -465,7 +516,7 @@ export default function IncidentConfirmModal({
                         )}
 
                         {/* Shared incident reason + note */}
-                        {selected !== null && (
+                        {selected !== null && selected !== 4 && (
                             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                                 <div>
                                     <Text

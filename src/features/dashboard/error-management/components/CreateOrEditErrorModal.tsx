@@ -8,6 +8,7 @@ import {
     ExclamationCircleOutlined,
     CheckCircleOutlined,
     HourglassOutlined,
+    SyncOutlined,
 } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import dayjs from 'dayjs';
@@ -15,8 +16,16 @@ import { MachineIncidentItem, MachineIncidentUpdateRequest } from '@/types/Machi
 import { MachineIncidentService } from '@/services/MachineIncidentService';
 import { renderField } from '@/components/shared/FormModal';
 import { getErrorManagementFormFields } from './errorManagementFormConfig';
+import { IncidentMoldSelect } from './IncidentMoldSelect';
 
 const { Text } = Typography;
+
+const toFormValues = (incident: MachineIncidentItem): MachineIncidentUpdateRequest => ({
+    errorType: incident.errorType ?? null,
+    moldId: incident.moldId ?? null,
+    rootCause: incident.rootCause || '',
+    resolution: incident.resolution || '',
+});
 
 export interface CreateOrEditErrorModalProps {
     open: boolean;
@@ -40,7 +49,34 @@ export const CreateOrEditErrorModal: React.FC<CreateOrEditErrorModalProps> = ({
     const [detailData, setDetailData] = useState<MachineIncidentItem | null>(incident);
 
     const currentIncident = detailData || incident;
-    const formFields = useMemo(() => getErrorManagementFormFields(t, 'edit'), [t]);
+    const isCancelled = currentIncident?.status === 'CANCELLED';
+    const isDisabled = fetchingDetail || loading || isCancelled;
+    const currentMoldId = currentIncident?.moldId;
+    const currentMoldCode = currentIncident?.moldCode;
+    const formFields = useMemo(
+        () =>
+            getErrorManagementFormFields(t, 'edit', () => (
+                <IncidentMoldSelect
+                    disabled={isDisabled}
+                    currentMoldId={currentMoldId}
+                    currentMoldCode={currentMoldCode}
+                />
+            )),
+        [t, isDisabled, currentMoldId, currentMoldCode]
+    );
+
+    const getCopiedFromCode = (fieldName: string) => {
+        const copiedFrom = currentIncident?.copiedFrom;
+        if (!copiedFrom) return null;
+        if (fieldName === 'moldId') return currentMoldId ? copiedFrom.errorType : null;
+        return copiedFrom[fieldName as keyof typeof copiedFrom] ?? null;
+    };
+
+    const handleValuesChange = (changed: Partial<MachineIncidentUpdateRequest>) => {
+        if ('errorType' in changed && changed.errorType !== 'MOLD') {
+            form.setFieldValue('moldId', null);
+        }
+    };
 
     useEffect(() => {
         if (!open) {
@@ -50,10 +86,7 @@ export const CreateOrEditErrorModal: React.FC<CreateOrEditErrorModalProps> = ({
 
         if (incident?.machineIncidentId) {
             setDetailData(incident);
-            form.setFieldsValue({
-                rootCause: incident.rootCause || '',
-                resolution: incident.resolution || '',
-            });
+            form.setFieldsValue(toFormValues(incident));
             let isMounted = true;
             const fetchDetail = async () => {
                 try {
@@ -63,18 +96,12 @@ export const CreateOrEditErrorModal: React.FC<CreateOrEditErrorModalProps> = ({
                     );
                     if (isMounted && data) {
                         setDetailData(data);
-                        form.setFieldsValue({
-                            rootCause: data.rootCause || '',
-                            resolution: data.resolution || '',
-                        });
+                        form.setFieldsValue(toFormValues(data));
                     }
                 } catch (err) {
                     console.error('Failed to fetch incident detail for edit:', err);
                     if (isMounted) {
-                        form.setFieldsValue({
-                            rootCause: incident.rootCause || '',
-                            resolution: incident.resolution || '',
-                        });
+                        form.setFieldsValue(toFormValues(incident));
                     }
                 } finally {
                     if (isMounted) {
@@ -109,8 +136,10 @@ export const CreateOrEditErrorModal: React.FC<CreateOrEditErrorModalProps> = ({
         try {
             const values = await form.validateFields();
             await onSubmit({
-                rootCause: values.rootCause.trim(),
-                resolution: values.resolution?.trim() || undefined,
+                errorType: values.errorType ?? null,
+                moldId: values.errorType === 'MOLD' ? (values.moldId ?? null) : null,
+                rootCause: values.rootCause?.trim() || null,
+                resolution: values.resolution?.trim() || null,
             });
         } catch (_err) {
             // Form validation error caught by AntD Form
@@ -123,7 +152,10 @@ export const CreateOrEditErrorModal: React.FC<CreateOrEditErrorModalProps> = ({
             onCancel={onCancel}
             onOk={handleFormSubmit}
             confirmLoading={loading}
-            okButtonProps={{ disabled: fetchingDetail }}
+            okButtonProps={{
+                disabled: fetchingDetail,
+                style: isCancelled ? { display: 'none' } : undefined,
+            }}
             okText={t('errorManagement.modal.submit')}
             cancelText={t('errorManagement.modal.cancel')}
             width={680}
@@ -260,7 +292,31 @@ export const CreateOrEditErrorModal: React.FC<CreateOrEditErrorModalProps> = ({
                             </div>
 
                             <Flex align="center" gap={8}>
-                                {currentIncident.status === 'RESOLVED' ? (
+                                {isCancelled ? (
+                                    <Tag
+                                        style={{
+                                            margin: 0,
+                                            borderRadius: token.borderRadiusSM,
+                                            fontWeight: 600,
+                                            padding: '2px 8px',
+                                        }}
+                                    >
+                                        {t('errorManagement.statuses.CANCELLED')}
+                                    </Tag>
+                                ) : !currentIncident.endTime ? (
+                                    <Tag
+                                        color="error"
+                                        style={{
+                                            margin: 0,
+                                            borderRadius: token.borderRadiusSM,
+                                            fontWeight: 600,
+                                            padding: '2px 8px',
+                                        }}
+                                    >
+                                        <SyncOutlined spin style={{ marginRight: 4 }} />
+                                        {t('errorManagement.table.ongoingBadge')}
+                                    </Tag>
+                                ) : currentIncident.status === 'RESOLVED' ? (
                                     <Tag
                                         color="success"
                                         style={{
@@ -366,10 +422,16 @@ export const CreateOrEditErrorModal: React.FC<CreateOrEditErrorModalProps> = ({
                 )}
 
                 {/* Input Form for Root Cause and Resolution */}
-                <Form form={form} layout="vertical" preserve={false}>
+                <Form
+                    form={form}
+                    layout="vertical"
+                    preserve={false}
+                    onValuesChange={handleValuesChange}
+                >
                     <Row gutter={[16, 16]}>
                         {formFields.map((field) => {
                             const span = field.span || { xs: 24 };
+                            const copiedFromCode = getCopiedFromCode(field.name);
                             return (
                                 <Col key={field.name} {...span}>
                                     <Form.Item
@@ -377,10 +439,18 @@ export const CreateOrEditErrorModal: React.FC<CreateOrEditErrorModalProps> = ({
                                         label={field.label}
                                         rules={field.rules}
                                         required={field.required}
+                                        dependencies={field.dependencies}
+                                        extra={
+                                            copiedFromCode
+                                                ? t('errorManagement.modal.copiedFrom', {
+                                                      code: copiedFromCode,
+                                                  })
+                                                : undefined
+                                        }
                                     >
                                         {renderField({
                                             ...field,
-                                            disabled: fetchingDetail || loading,
+                                            disabled: isDisabled,
                                         })}
                                     </Form.Item>
                                 </Col>

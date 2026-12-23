@@ -3,6 +3,7 @@ import { SpacePickingWithChildren, SpaceOverview } from '@/types/Space';
 import { createSlice, PayloadAction } from '@reduxjs/toolkit';
 import { AppDispatch, RootState } from './configureStore';
 import dayjs from 'dayjs';
+import { getErrorStatus, resolveApiErrorText } from '@/utils/apiError';
 
 export interface IFactoryOverviewStoreState {
     selectedStartDate: string;
@@ -87,6 +88,20 @@ const slice = createSlice({
 
 export const { reducer } = slice;
 
+const GLOBALLY_HANDLED_STATUSES = [401, 403];
+
+const setFetchError = (error: unknown) => {
+    if (GLOBALLY_HANDLED_STATUSES.includes(getErrorStatus(error) ?? 0)) {
+        return slice.actions.setError(null);
+    }
+
+    const text = resolveApiErrorText(error, {
+        fallbackKey: 'common.errors.fetchFailed',
+        showServerMessageStatuses: [400],
+    });
+    return slice.actions.setError('key' in text ? text.key : text.message);
+};
+
 export const factoryOverviewActions = {
     fetchSpaces: () => async (dispatch: AppDispatch) => {
         dispatch(slice.actions.setIsLoadingSpaces(true));
@@ -98,7 +113,7 @@ export const factoryOverviewActions = {
             return { success: true, data };
         } catch (error) {
             console.error('[Factory Overview Store] Error fetching spaces:', error);
-            dispatch(slice.actions.setError('Failed to fetch spaces'));
+            dispatch(setFetchError(error));
             return { success: false, error: 'Failed to fetch spaces' };
         } finally {
             dispatch(slice.actions.setIsLoadingSpaces(false));
@@ -121,7 +136,7 @@ export const factoryOverviewActions = {
                 return { success: true, data: overview };
             } catch (error) {
                 console.error('[Factory Overview Store] Error fetching space overview:', error);
-                dispatch(slice.actions.setError('Failed to fetch space overview'));
+                dispatch(setFetchError(error));
                 dispatch(slice.actions.setSpaceData(null));
                 return { success: false, error: 'Failed to fetch space overview' };
             } finally {
@@ -149,7 +164,7 @@ export const factoryOverviewActions = {
                     '[Factory Overview Store] Error fetching space overview by date range:',
                     error
                 );
-                dispatch(slice.actions.setError('Failed to fetch space overview'));
+                dispatch(setFetchError(error));
                 dispatch(slice.actions.setSpaceData(null));
                 return { success: false, error: 'Failed to fetch space overview' };
             } finally {

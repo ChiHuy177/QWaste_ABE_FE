@@ -1,6 +1,6 @@
 import {
+    MachineIncidentDetail,
     MachineIncidentFilterParams,
-    MachineIncidentItem,
     MachineIncidentListResponse,
     MachineIncidentUpdateRequest,
 } from '@/types/MachineIncident';
@@ -26,29 +26,28 @@ export class MachineIncidentService {
     /**
      * Get detail of a machine incident by ID.
      */
-    static async getIncidentDetail(id: string): Promise<MachineIncidentItem> {
-        const response = await NetworkService.requestJson<MachineIncidentItem>({
+    static async getIncidentDetail(id: string): Promise<MachineIncidentDetail> {
+        const response = await NetworkService.requestJson<MachineIncidentDetail>({
             method: 'GET',
             url: ENDPOINTS.MACHINE_INCIDENTS.DETAIL(id),
         });
 
-        return response.result as MachineIncidentItem;
+        return response.result as MachineIncidentDetail;
     }
 
     /**
      * Update machine incident root cause and resolution.
-     * Note: Backend automatically transitions status to RESOLVED upon successful update.
      */
     static async updateIncident(
         id: string,
         body: MachineIncidentUpdateRequest
-    ): Promise<MachineIncidentItem> {
-        const response = await NetworkService.requestJson<MachineIncidentItem>({
+    ): Promise<MachineIncidentDetail> {
+        const response = await NetworkService.requestJson<MachineIncidentDetail>({
             method: 'PUT',
             url: ENDPOINTS.MACHINE_INCIDENTS.DETAIL(id),
             data: body,
         });
 
-        return response.result as MachineIncidentItem;
+        return response.result as MachineIncidentDetail;
     }
 }

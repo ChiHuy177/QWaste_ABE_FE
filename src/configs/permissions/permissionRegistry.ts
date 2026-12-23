@@ -227,6 +227,13 @@ export const PERMISSION_REGISTRY: PermissionConfig[] = [
         description: 'Complete production plans',
     },
     {
+        slug: 'production_plan:continue',
+        subject: 'production_plan',
+        action: 'continue',
+        routes: [],
+        description: 'Continue a PARTIAL production plan with a carry-over plan',
+    },
+    {
         slug: 'production_plan:import',
         subject: 'production_plan',
         action: 'import',

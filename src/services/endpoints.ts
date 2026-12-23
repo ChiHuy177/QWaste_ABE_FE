@@ -153,6 +153,9 @@ export const ENDPOINTS = {
         FILTERS: {
             SHIFTS_FOR_DATE: `${BASE_PATHS.UTILS}/filters/shiftsForDate`,
         },
+        BUSINESS_DAYS: {
+            CURRENT: `${BASE_PATHS.UTILS}/businessDays/current`,
+        },
     },
     EXCEL_EXPORT: {
         MACHINE_STATUS_LOG_REPORT_BY_FILTER: `${BASE_PATHS.EXCEL_EXPORT}/machineStatusLogReport/byFilter`,
@@ -183,6 +186,8 @@ export const ENDPOINTS = {
             `${BASE_PATHS.PRODUCTION_PLANS}/${id}/incident/terminate`,
         INCIDENT_DEFER: (id: PathParam) => `${BASE_PATHS.PRODUCTION_PLANS}/${id}/incident/defer`,
         INCIDENT_PAUSE: (id: PathParam) => `${BASE_PATHS.PRODUCTION_PLANS}/${id}/incident/pause`,
+        INCIDENT_CONTINUE: (id: PathParam) =>
+            `${BASE_PATHS.PRODUCTION_PLANS}/${id}/incident/continue`,
         COMPLETE: (id: PathParam) => `${BASE_PATHS.PRODUCTION_PLANS}/${id}/complete`,
         IMPORT: `${BASE_PATHS.PRODUCTION_PLANS}/import`,
         IMPORT_CONFIRM: `${BASE_PATHS.PRODUCTION_PLANS}/import/confirm`,

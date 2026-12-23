@@ -1,6 +1,16 @@
 import { PaginatedResult } from './Common';
 
-export type MachineIncidentStatus = 'IN_PROGRESS' | 'RESOLVED';
+export type MachineIncidentStatus = 'IN_PROGRESS' | 'RESOLVED' | 'CANCELLED';
+
+export type MachineIncidentErrorType = 'MACHINE' | 'MOLD';
+
+export type MachineIncidentEndReason = 'MACHINE_RUN' | 'SHIFT_END';
+
+export interface MachineIncidentCopiedFrom {
+    errorType: string | null;
+    rootCause: string | null;
+    resolution: string | null;
+}
 
 export interface MachineIncidentAuditMetaData {
     createdAt: string;
@@ -18,12 +28,33 @@ export interface MachineIncidentItem {
     location: string;
     errorMessage: string | null;
     status: MachineIncidentStatus;
+    source: string;
+    stopGroupId: string;
+    groupStartTime: string;
+    businessDate: string;
+    shiftFilterId: number;
     startTime: string;
     endTime: string | null;
+    endReason: MachineIncidentEndReason | null;
     durationMinutes: number | null;
+    detectedLate: boolean;
+    longStopAt: string | null;
+    errorType: MachineIncidentErrorType | null;
+    moldId: string | null;
+    moldCode: string | null;
     rootCause: string | null;
     resolution: string | null;
+    copiedFrom: MachineIncidentCopiedFrom | null;
     auditMetaData: MachineIncidentAuditMetaData;
+}
+
+export type MachineIncidentGroupItem = Pick<
+    MachineIncidentItem,
+    'machineIncidentId' | 'incidentCode' | 'startTime' | 'endTime' | 'status'
+>;
+
+export interface MachineIncidentDetail extends MachineIncidentItem {
+    groupIncidents: MachineIncidentGroupItem[];
 }
 
 export interface MachineIncidentListResponse {
@@ -48,6 +79,8 @@ export interface MachineIncidentFilterParams {
 }
 
 export interface MachineIncidentUpdateRequest {
-    rootCause: string;
-    resolution?: string;
+    errorType: MachineIncidentErrorType | null;
+    moldId: string | null;
+    rootCause: string | null;
+    resolution: string | null;
 }
