@@ -31,147 +31,153 @@ export default function PageHeader({
     className,
 }: PageHeaderProps) {
     const screens = useBreakpoint();
-    const { token } = theme.useToken();
     const isMobile = !screens.md;
     const isTablet = screens.md && !screens.lg;
+    const { token } = theme.useToken();
+
+    const barStyle: React.CSSProperties = {
+        background: token.colorBgContainer,
+        border: `1px solid ${token.colorBorderSecondary}`,
+        borderRadius: token.borderRadiusLG + 2,
+        boxShadow: token.boxShadowTertiary,
+        padding: isMobile ? '10px 12px' : isTablet ? '10px 14px' : '10px 16px',
+        marginBottom: isMobile ? 12 : 20,
+    };
 
     if (loading) {
         return (
-            <Flex
-                justify="space-between"
-                align="center"
-                wrap="wrap"
-                gap={isMobile ? 8 : 12}
-                style={{
-                    marginBottom: isMobile ? 12 : 24,
-                    padding: isMobile ? '8px 0' : 0,
-                }}
-                className={className}
-            >
-                <Flex align="center" gap={isMobile ? 8 : 12}>
-                    {!isMobile && <Skeleton.Avatar active size={isTablet ? 32 : 36} />}
-                    <Skeleton.Input
-                        active
-                        style={{ width: isMobile ? 140 : isTablet ? 160 : 192 }}
-                    />
+            <div style={barStyle} className={className}>
+                <Flex
+                    justify="space-between"
+                    align="center"
+                    wrap="wrap"
+                    gap={isMobile ? 8 : 12}
+                    style={{ minHeight: 36 }}
+                >
+                    <Flex align="center" gap={isMobile ? 8 : 10}>
+                        {!isMobile && <Skeleton.Avatar active size={22} shape="square" />}
+                        <Skeleton.Input
+                            active
+                            size="small"
+                            style={{ width: isMobile ? 130 : isTablet ? 150 : 180 }}
+                        />
+                    </Flex>
+                    <Flex align="center" gap={isMobile ? 6 : 10}>
+                        {isMobile ? (
+                            <Skeleton.Avatar active size={28} shape="circle" />
+                        ) : (
+                            <>
+                                <Skeleton.Input
+                                    active
+                                    size="small"
+                                    style={{ width: isTablet ? 140 : 220 }}
+                                />
+                                <Skeleton.Button active size="small" style={{ width: 96 }} />
+                            </>
+                        )}
+                    </Flex>
                 </Flex>
-                <Flex align="center" gap={isMobile ? 6 : 12}>
-                    {!isMobile && (
-                        <>
-                            <Skeleton.Button active style={{ width: isTablet ? 100 : 128 }} />
-                            <Skeleton.Button active style={{ width: 96 }} />
-                        </>
-                    )}
-                    {isMobile && (
-                        <>
-                            <Skeleton.Avatar active size={32} shape="circle" />
-                            <Skeleton.Avatar active size={32} shape="circle" />
-                        </>
-                    )}
-                </Flex>
-            </Flex>
+            </div>
         );
     }
 
+    const hasRight = !!(rightContent || rightContentMobile);
+    const rightSlot = isMobile ? rightContentMobile || rightContent : rightContent;
+
     return (
-        <Flex
-            justify="space-between"
-            align={isMobile ? 'flex-start' : 'center'}
-            wrap={isMobile ? 'wrap' : 'nowrap'}
-            gap={isMobile ? 8 : isTablet ? 12 : 16}
-            style={{
-                marginBottom: isMobile ? 12 : 24,
-                padding: isMobile ? '8px 0' : 0,
-            }}
-            className={className}
-        >
-            {/* Left Section - Title with Back Button & Icon */}
+        <div style={barStyle} className={className}>
             <Flex
                 align="center"
-                gap={isMobile ? 8 : isTablet ? 10 : 12}
-                style={{
-                    flex: isMobile ? '1 1 100%' : '1 1 auto',
-                    minWidth: 0,
-                    marginBottom: isMobile && (rightContent || rightContentMobile) ? 8 : 0,
-                }}
+                wrap="wrap"
+                gap={isMobile ? 10 : isTablet ? 10 : 12}
+                style={{ minHeight: 36 }}
             >
-                {onBack && (
-                    <Tooltip title={backTooltip}>
-                        <Button
-                            type="default"
-                            icon={<ArrowLeftOutlined style={{ fontSize: 15 }} />}
-                            onClick={onBack}
-                            style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                height: isMobile ? 32 : 36,
-                                padding: backLabel
-                                    ? isMobile
-                                        ? '0 10px'
-                                        : '0 14px'
-                                    : isMobile
-                                      ? '0 8px'
-                                      : '0 10px',
-                                borderRadius: token.borderRadius,
-                                fontWeight: 500,
-                                flexShrink: 0,
-                                boxShadow: '0 1px 2px rgba(0, 0, 0, 0.04)',
-                            }}
-                            aria-label="Back"
-                        >
-                            {backLabel}
-                        </Button>
-                    </Tooltip>
-                )}
-                {icon && (
-                    <div
-                        style={{
-                            fontSize: isMobile ? 18 : isTablet ? 20 : 24,
-                            color: 'var(--primary)',
-                            flexShrink: 0,
-                            display: 'flex',
-                            alignItems: 'center',
-                            lineHeight: 1,
-                        }}
-                    >
-                        {icon}
-                    </div>
-                )}
-                <Title
-                    level={isMobile ? 4 : 3}
-                    style={{
-                        margin: 0,
-                        fontSize: isMobile ? 18 : isTablet ? 20 : 24,
-                        fontWeight: 600,
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                        whiteSpace: isMobile ? 'normal' : 'nowrap',
-                        lineHeight: 1.3,
-                        display: '-webkit-box',
-                        WebkitLineClamp: isMobile ? 2 : 1,
-                        WebkitBoxOrient: 'vertical',
-                    }}
-                >
-                    {title}
-                </Title>
-            </Flex>
-
-            {/* Right Section - Controls */}
-            {(rightContent || rightContentMobile) && (
+                {/* Left cluster - back button + icon + title */}
                 <Flex
                     align="center"
-                    gap={isMobile ? 6 : 12}
-                    style={{
-                        flex: isMobile ? '1 1 100%' : '0 0 auto',
-                        justifyContent: isMobile ? 'flex-start' : 'flex-end',
-                        minWidth: 0,
-                    }}
-                    wrap="wrap"
+                    gap={isMobile ? 8 : 10}
+                    style={{ flexShrink: 0, minWidth: 0, maxWidth: '100%' }}
                 >
-                    {isMobile ? rightContentMobile || rightContent : rightContent}
+                    {onBack && (
+                        <Tooltip title={backTooltip}>
+                            <Button
+                                type="default"
+                                icon={<ArrowLeftOutlined style={{ fontSize: 15 }} />}
+                                onClick={onBack}
+                                style={{
+                                    height: isMobile ? 32 : 36,
+                                    padding: backLabel ? '0 12px' : '0 10px',
+                                    flexShrink: 0,
+                                }}
+                                aria-label="Back"
+                            >
+                                {backLabel}
+                            </Button>
+                        </Tooltip>
+                    )}
+                    {icon && (
+                        <span
+                            style={{
+                                fontSize: isMobile ? 17 : isTablet ? 18 : 19,
+                                color: token.colorPrimary,
+                                display: 'flex',
+                                lineHeight: 1,
+                                flexShrink: 0,
+                            }}
+                        >
+                            {icon}
+                        </span>
+                    )}
+                    <Title
+                        level={4}
+                        style={{
+                            margin: 0,
+                            minWidth: 0,
+                            fontSize: isMobile ? 16 : isTablet ? 17 : 18,
+                            fontWeight: 600,
+                            lineHeight: 1.3,
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                            whiteSpace: isMobile ? 'normal' : 'nowrap',
+                            display: isMobile ? '-webkit-box' : 'block',
+                            WebkitLineClamp: isMobile ? 2 : undefined,
+                            WebkitBoxOrient: isMobile ? 'vertical' : undefined,
+                        }}
+                    >
+                        {title}
+                    </Title>
                 </Flex>
-            )}
-        </Flex>
+
+                {/* Divider between title and controls, desktop/tablet only */}
+                {hasRight && !isMobile && (
+                    <span
+                        style={{
+                            width: 1,
+                            height: 22,
+                            background: token.colorBorderSecondary,
+                            flexShrink: 0,
+                        }}
+                    />
+                )}
+
+                {/* Right cluster - flows and wraps as one command row */}
+                {hasRight && (
+                    <Flex
+                        align="center"
+                        gap={isMobile ? 8 : 10}
+                        wrap="wrap"
+                        style={{
+                            // Shrink-wrap on desktop so a full-width child still sits on the right
+                            flex: isMobile ? '1 1 auto' : '0 1 auto',
+                            marginLeft: isMobile ? undefined : 'auto',
+                            minWidth: 0,
+                            justifyContent: isMobile ? 'flex-start' : 'flex-end',
+                        }}
+                    >
+                        {rightSlot}
+                    </Flex>
+                )}
+            </Flex>
+        </div>
     );
 }
