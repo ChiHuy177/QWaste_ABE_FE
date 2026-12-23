@@ -17,6 +17,7 @@ import { TFunction } from 'i18next';
 import { getDefaultRoute } from '@/configs/permissions/routeAccess';
 import { defineAbilityFor } from '@/configs/permissions/defineAbility';
 import { AccountRole } from '@/types/User';
+import { isSafeReturnUrl } from '@/lib/returnUrl';
 import { getErrorStatus } from '@/utils/apiError';
 
 const { Text } = Typography;
@@ -121,8 +122,7 @@ const LoginForm = React.memo(() => {
         try {
             // If returnUrl exists, redirect there instead of default route
             if (returnUrl) {
-                // Validate returnUrl to prevent open redirect (must be relative path)
-                const isValidReturnUrl = returnUrl.startsWith('/') && !returnUrl.startsWith('//');
+                const isValidReturnUrl = isSafeReturnUrl(returnUrl, window.location.origin);
                 if (isValidReturnUrl) {
                     if (returnUrl === '/admin') {
                         router.replace('/admin/space-monitoring');
