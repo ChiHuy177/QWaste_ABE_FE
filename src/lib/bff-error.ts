@@ -17,6 +17,11 @@ export class BffConfigError extends BffError {
     readonly code = 'BFF_CONFIG_INVALID';
 }
 
+export class BffInvalidPathError extends BffError {
+    readonly httpStatus = 400;
+    readonly code = 'BFF_INVALID_PATH';
+}
+
 export class BffNetworkError extends BffError {
     readonly httpStatus = 502;
     readonly code = 'BFF_BACKEND_UNREACHABLE';
