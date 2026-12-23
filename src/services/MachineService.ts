@@ -4,6 +4,8 @@ import {
     MachineOverview,
     MachineUpdateFormData,
     MachinePaginatedParams,
+    MachineStatusLog,
+    MachineStatusLogParams,
 } from '@/types/Machine';
 import { NetworkService } from './NetworkService';
 import { ENDPOINTS } from './endpoints';
@@ -105,6 +107,33 @@ export class MachineService {
             return result;
         }
         return (result as PaginatedResult<MachineOverview>)?.content ?? [];
+    }
+
+    static async getMachineStatusLogs({
+        machineId,
+        period,
+        page,
+        size,
+        sort,
+    }: MachineStatusLogParams): Promise<PaginatedResult<MachineStatusLog>> {
+        const queryParams = new URLSearchParams({
+            page: page.toString(),
+            size: size.toString(),
+            sort,
+        });
+        Object.entries(period).forEach(([key, value]) => {
+            if (value != null) queryParams.append(key, String(value));
+        });
+
+        const url =
+            'startDate' in period
+                ? ENDPOINTS.MACHINE.STATUS_LOGS_BY_DATE_RANGE(machineId)
+                : ENDPOINTS.MACHINE.STATUS_LOGS_BY_FILTER(machineId);
+        const response = await NetworkService.requestJson<PaginatedResult<MachineStatusLog>>({
+            method: 'GET',
+            url: `${url}?${queryParams.toString()}`,
+        });
+        return response.result as PaginatedResult<MachineStatusLog>;
     }
 
     static async createMachine(machineData: MachineFormData): Promise<MachineFormData> {

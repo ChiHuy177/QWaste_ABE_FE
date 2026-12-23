@@ -86,6 +86,10 @@ export const ENDPOINTS = {
         BASE: BASE_PATHS.MACHINES,
         DETAIL: (id: PathParam) => WITH_PARAM(BASE_PATHS.MACHINES, id),
         WITH_LOGS: `${BASE_PATHS.MACHINES_MONITORING}/overview/byFilter`,
+        STATUS_LOGS_BY_FILTER: (machineId: PathParam) =>
+            WITH_PARAM(`${BASE_PATHS.MACHINES_MONITORING}/statusLogs/byFilter`, machineId),
+        STATUS_LOGS_BY_DATE_RANGE: (machineId: PathParam) =>
+            WITH_PARAM(`${BASE_PATHS.MACHINES_MONITORING}/statusLogs/byDateRange`, machineId),
         RESTORE: (id: PathParam) => `${BASE_PATHS.MACHINES}/${id}/restoring`,
         PAGINATION: BASE_PATHS.MACHINES,
         PICKING_BY_OPERATION_TYPE: `${BASE_PATHS.MACHINES}/pickingByOperationType`,

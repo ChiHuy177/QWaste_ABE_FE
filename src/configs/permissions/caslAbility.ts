@@ -53,6 +53,7 @@ export type Subject =
     | 'machine_overview'
     | 'machine_monitoring'
     | 'machine_operator_history'
+    | 'machine_status_log'
     // Settings
     | 'profile'
     // QC

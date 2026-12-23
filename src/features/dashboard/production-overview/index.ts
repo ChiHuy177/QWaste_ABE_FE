@@ -7,4 +7,5 @@ export * from './components/MachineDetailView';
 export * from './components/MachineDetailHeader';
 export * from './components/MachinePerformanceChart';
 export * from './components/MachineOutputChart';
+export * from './components/MachineStatusLogTab';
 export * from './components/ErrorAnalyticsModal';

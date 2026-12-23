@@ -703,6 +703,13 @@ export const PERMISSION_REGISTRY: PermissionConfig[] = [
         routes: [],
         description: 'Create machine operator history',
     },
+    {
+        slug: 'machine_status_log:view',
+        subject: 'machine_status_log',
+        action: 'view',
+        routes: [],
+        description: 'View machine status log',
+    },
     // Machine additional
     {
         slug: 'machine:store',
