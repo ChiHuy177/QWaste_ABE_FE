@@ -5,10 +5,13 @@ import { KpiCardsSection } from './KpiCardsSection';
 import { KpiSummaryData } from '@/types/ProductionOverview';
 
 jest.mock('react-i18next', () => ({
-    useTranslation: () => ({ t: (key: string) => key }),
+    useTranslation: () => ({
+        t: (key: string, options?: { count?: number }) =>
+            typeof options?.count === 'number' ? `${key} ${options.count}` : key,
+    }),
 }));
 
-const renderCards = (oee: Partial<KpiSummaryData['oee']>) =>
+const renderCards = (oee: Partial<KpiSummaryData['oee']>, incidentCount?: number) =>
     render(
         <KpiCardsSection
             data={{
@@ -19,7 +22,8 @@ const renderCards = (oee: Partial<KpiSummaryData['oee']>) =>
                     statusTag: 'nhãn trạng thái',
                     ...oee,
                 },
-                downtimeMinutes: { current: 10, overTargetMinutes: 0 },
+                downtimeMinutes: { current: 10 },
+                incidentCount,
                 runtimeSeconds: 3600,
                 yieldRate: { current: 90, targetText: '' },
                 actualProduction: { current: 100, target: 120, unit: 'sp' },
@@ -66,6 +70,15 @@ describe('KpiCardsSection - hiệu suất', () => {
         expect(screen.getByText('0')).toBeInTheDocument();
         expect(screen.getByText('nhãn trạng thái')).toBeInTheDocument();
         expect(screen.getByText('+0%')).toBeInTheDocument();
+    });
+
+    it('thẻ dừng máy hiện số sự cố, kể cả 0; chưa có dữ liệu thì không hiện', () => {
+        const { unmount } = renderCards({}, 0);
+        expect(screen.getByText('productionOverview.kpi.incidentCount 0')).toBeInTheDocument();
+        unmount();
+
+        renderCards({});
+        expect(screen.queryByText(/kpi.incidentCount/)).not.toBeInTheDocument();
     });
 
     it('không có kỳ so sánh thì chỉ ẩn phần so sánh', () => {

@@ -47,3 +47,26 @@ describe('ProductionOverviewStore - hiệu suất', () => {
         });
     });
 });
+
+describe('ProductionOverviewStore - thời gian dừng máy', () => {
+    it('đưa số sự cố của xưởng vào KPI', async () => {
+        mockGetOverviewKpis.mockResolvedValue({
+            downtime: {
+                totalDowntimeSeconds: 5520,
+                plannedDowntimeSeconds: 5520,
+                unplannedDowntimeSeconds: 0,
+                incidentCount: 3,
+            },
+        });
+        const store = configureStore({ reducer: { productionOverview: reducer } });
+        const dispatch = store.dispatch as unknown as AppDispatch;
+        await dispatch(
+            productionOverviewActions.fetchDashboardData(false, { factoryId: 1, periodId: 1 })
+        );
+
+        expect(store.getState().productionOverview.liveKpiData).toMatchObject({
+            incidentCount: 3,
+            downtimeMinutes: { current: 92 },
+        });
+    });
+});

@@ -3,66 +3,47 @@
 import React, { useEffect, useState, useMemo, useCallback } from 'react';
 import { Modal, theme, Skeleton, Grid, Empty, Button, Tag, Segmented, ConfigProvider } from 'antd';
 import { ArrowLeftOutlined, UnorderedListOutlined, FileTextOutlined } from '@ant-design/icons';
-import dayjs, { Dayjs } from 'dayjs';
 import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
+import { useApiErrorHandler } from '@/hooks/useApiErrorHandler';
 import { DowntimeService } from '@/services/DowntimeService';
 import { SpaceService } from '@/services/SpaceService';
-import {
-    DowntimeMachineRollupItem,
-    DowntimeMachineInfo,
-    DowntimeMachineIncidentItem,
-} from '@/types/Downtime';
+import { DowntimeMachineRollupItem, DowntimePeriod } from '@/types/Downtime';
 import { SpacePickingWithChildren, SpaceWithChildrenResponse } from '@/types/Space';
 import { useAppSelector } from '@/stores/hook';
 import { IFactoryOverviewStoreState } from '@/stores/FactoryOverviewStore';
 import { collectAllMachines } from '@/utils/spaceStatsUtils';
-import {
-    MachineListSidebar,
-    MachineHeroHeader,
-    IncidentHistoryTable,
-    ModalHeader,
-} from './_components';
-import { formatMinutesToDuration } from './errorAnalyticsUtils';
+import { MachineListSidebar, MachineDetailPane, ModalHeader } from './_components';
+import { getErrorStatus } from '@/utils/apiError';
+import { formatSecondsToDuration } from './errorAnalyticsUtils';
+import { useMachineDowntimeDetail } from './useMachineDowntimeDetail';
 
 export interface ErrorAnalyticsModalProps {
     isOpen: boolean;
     onClose: () => void;
     spaceId: number | null;
     spaces?: SpacePickingWithChildren[];
-    filterId: number | null;
-    startDate: string;
-    endDate: string;
-    isDateRange: boolean;
-    restrictToMachineIds?: string[];
+    /** Đúng bộ lọc thẻ đang dùng, kể cả ca. */
+    period: DowntimePeriod | null;
+    periodLabel: string;
+    /** Có giá trị khi mở từ thẻ một máy: chỉ hiện chi tiết máy này, không có danh sách. */
+    machineId?: string | null;
 }
 
 export const ErrorAnalyticsModal: React.FC<ErrorAnalyticsModalProps> = React.memo(
-    ({
-        isOpen,
-        onClose,
-        spaceId,
-        spaces: propSpaces,
-        filterId,
-        startDate,
-        endDate,
-        isDateRange,
-        restrictToMachineIds,
-    }) => {
+    ({ isOpen, onClose, spaceId, spaces: propSpaces, period, periodLabel, machineId = null }) => {
         const { t } = useTranslation();
+        const { handleError } = useApiErrorHandler();
         const { token } = theme.useToken();
         const screens = Grid.useBreakpoint();
         const isMobile = screens.md === false;
         const isXs = screens.xs === true;
-        const isSingleMachineMode = Boolean(
-            restrictToMachineIds && restrictToMachineIds.length > 0
-        );
+        const isSingleMachineMode = Boolean(machineId);
 
         // --- Left Column (Machines List) States ---
         const [loadingMachines, setLoadingMachines] = useState(false);
         const [machinesList, setMachinesList] = useState<DowntimeMachineRollupItem[]>([]);
         const [totalAffectedCount, setTotalAffectedCount] = useState(0);
-        const [plantTotalDowntimeMinutes, setPlantTotalDowntimeMinutes] = useState(0);
+        const [plantTotalDowntimeSeconds, setPlantTotalDowntimeSeconds] = useState(0);
         const [selectedMachine, setSelectedMachine] = useState<DowntimeMachineRollupItem | null>(
             null
         );
@@ -71,15 +52,12 @@ export const ErrorAnalyticsModal: React.FC<ErrorAnalyticsModalProps> = React.mem
         const [selectedWorkshopId, setSelectedWorkshopId] = useState<number | 'all' | null>('all');
         const [sortByError, setSortByError] = useState(true);
 
-        // --- Right Column (Incidents & Details) States ---
-        const [loadingIncidents, setLoadingIncidents] = useState(false);
-        const [selectedMachineInfo, setSelectedMachineInfo] = useState<DowntimeMachineInfo | null>(
-            null
-        );
-        const [incidents, setIncidents] = useState<DowntimeMachineIncidentItem[]>([]);
-        const [errorDateRange, setErrorDateRange] = useState<[Dayjs | null, Dayjs | null] | null>(
-            null
-        );
+        const detail = useMachineDowntimeDetail({
+            isOpen,
+            machineId: machineId ?? selectedMachine?.machineId ?? null,
+            period,
+        });
+        const machineInfo = detail.machineInfo ?? (isSingleMachineMode ? null : selectedMachine);
         const [mobileActiveView, setMobileActiveView] = useState<'list' | 'detail'>('list');
 
         // Space / Redux data for workshop tree mapping
@@ -107,7 +85,7 @@ export const ErrorAnalyticsModal: React.FC<ErrorAnalyticsModalProps> = React.mem
 
         // Fetch children (level 2 spaces) if not present in currentSpace
         useEffect(() => {
-            if (!isOpen || !spaceId) return;
+            if (!isOpen || !spaceId || isSingleMachineMode) return;
 
             // If currentSpace in Redux/props already has children, use them directly
             if (currentSpace?.children && currentSpace.children.length > 0) {
@@ -169,7 +147,7 @@ export const ErrorAnalyticsModal: React.FC<ErrorAnalyticsModalProps> = React.mem
             return () => {
                 isMounted = false;
             };
-        }, [isOpen, spaceId, currentSpace]);
+        }, [isOpen, spaceId, currentSpace, isSingleMachineMode]);
 
         const workshopsList = useMemo(() => {
             if (currentSpace?.children && currentSpace.children.length > 0) {
@@ -248,7 +226,7 @@ export const ErrorAnalyticsModal: React.FC<ErrorAnalyticsModalProps> = React.mem
 
         // Fetch Machines List (Left Column)
         useEffect(() => {
-            if (!isOpen) return;
+            if (!isOpen || isSingleMachineMode || !period) return;
 
             let isMounted = true;
 
@@ -260,61 +238,26 @@ export const ErrorAnalyticsModal: React.FC<ErrorAnalyticsModalProps> = React.mem
                             ? selectedWorkshopId
                             : (spaceId ?? undefined);
 
-                    let res;
-                    if (isDateRange) {
-                        res = await DowntimeService.getMachinesByDateRange({
-                            startDate,
-                            endDate,
-                            spaceId: querySpaceId,
-                            keyword: debouncedSearch.trim() || undefined,
-                            page: 0,
-                            size: 100,
-                        });
-                    } else {
-                        res = await DowntimeService.getMachinesByFilter({
-                            filterId: filterId ?? 1,
-                            spaceId: querySpaceId,
-                            keyword: debouncedSearch.trim() || undefined,
-                            page: 0,
-                            size: 100,
-                        });
-                    }
+                    const res = await DowntimeService.getMachines({
+                        period,
+                        spaceId: querySpaceId,
+                        keyword: debouncedSearch,
+                        page: 0,
+                        size: 100,
+                    });
 
                     if (!isMounted) return;
 
-                    let items = res?.page?.content || [];
+                    const items = res?.page?.content || [];
                     const totalAffected = res?.totalAffectedMachines ?? items.length;
-
-                    if (restrictToMachineIds && restrictToMachineIds.length > 0) {
-                        const restricted = items.filter(
-                            (i) =>
-                                restrictToMachineIds.includes(i.machineId) ||
-                                (i.machineCode && restrictToMachineIds.includes(i.machineCode))
-                        );
-                        if (restricted.length > 0) {
-                            items = restricted;
-                        }
-                    }
 
                     setMachinesList(items);
                     setTotalAffectedCount(totalAffected);
-                    setPlantTotalDowntimeMinutes(res?.totalDowntimeMinutes ?? 0);
+                    setPlantTotalDowntimeSeconds(res?.totalDowntimeSeconds ?? 0);
 
                     // Auto-select first machine or keep existing selection
                     setSelectedMachine((prev) => {
-                        if (items.length === 0) {
-                            if (restrictToMachineIds && restrictToMachineIds.length > 0) {
-                                return {
-                                    machineId: restrictToMachineIds[0],
-                                    machineCode: restrictToMachineIds[0],
-                                    machineName: `Thiết bị ${restrictToMachineIds[0]}`,
-                                    location: '',
-                                    totalDowntimeMinutes: 0,
-                                    formattedDowntime: '0m',
-                                };
-                            }
-                            return null;
-                        }
+                        if (items.length === 0) return null;
                         if (prev && items.some((item) => item.machineId === prev.machineId)) {
                             return prev;
                         }
@@ -323,10 +266,12 @@ export const ErrorAnalyticsModal: React.FC<ErrorAnalyticsModalProps> = React.mem
                 } catch (error: unknown) {
                     if (!isMounted) return;
                     console.error('Error fetching downtime machine list:', error);
-                    toast.error(
-                        (error as Error)?.message ||
-                            t('common.errorOccurred', 'Không thể tải danh sách thiết bị downtime')
-                    );
+                    if (getErrorStatus(error) !== 403) {
+                        handleError(error, {
+                            fallbackKey: 'productionOverview.downtimeModal.loadError',
+                            showServerMessageStatuses: [400, 404],
+                        });
+                    }
                     setMachinesList([]);
                 } finally {
                     if (isMounted) {
@@ -343,42 +288,32 @@ export const ErrorAnalyticsModal: React.FC<ErrorAnalyticsModalProps> = React.mem
         }, [
             isOpen,
             spaceId,
-            filterId,
-            startDate,
-            endDate,
-            isDateRange,
+            period,
             debouncedSearch,
             selectedWorkshopId,
-            restrictToMachineIds,
-            t,
+            isSingleMachineMode,
+            handleError,
         ]);
 
         // Client-side sort toggle for machines list
         const displayedMachines = useMemo(() => {
             if (sortByError) {
                 return [...machinesList].sort(
-                    (a, b) => (b.totalDowntimeMinutes || 0) - (a.totalDowntimeMinutes || 0)
+                    (a, b) => b.totalDowntimeSeconds - a.totalDowntimeSeconds
                 );
             }
             return [...machinesList].sort((a, b) => a.machineName.localeCompare(b.machineName));
         }, [machinesList, sortByError]);
 
-        const machinesWithErrorCount = useMemo(() => {
-            return machinesList.filter((m) => (m.totalDowntimeMinutes || 0) > 0).length;
-        }, [machinesList]);
-
         // Reset state upon modal open/close
         useEffect(() => {
             if (!isOpen) {
                 setSelectedMachine(null);
-                setSelectedMachineInfo(null);
-                setIncidents([]);
                 setSearchText('');
                 setDebouncedSearch('');
                 setSelectedWorkshopId('all');
-                setErrorDateRange(null);
                 setMobileActiveView('list');
-                setPlantTotalDowntimeMinutes(0);
+                setPlantTotalDowntimeSeconds(0);
                 return;
             }
 
@@ -391,102 +326,12 @@ export const ErrorAnalyticsModal: React.FC<ErrorAnalyticsModalProps> = React.mem
         useEffect(() => {
             setSelectedWorkshopId('all');
             setSelectedMachine(null);
-            setSelectedMachineInfo(null);
         }, [spaceId]);
-
-        // Fetch Machine Details & Incident History (Right Column)
-        useEffect(() => {
-            if (!isOpen || !selectedMachine) {
-                setSelectedMachineInfo(null);
-                setIncidents([]);
-                return;
-            }
-
-            let isMounted = true;
-
-            const fetchIncidents = async () => {
-                setLoadingIncidents(true);
-                try {
-                    let res;
-
-                    if (errorDateRange && errorDateRange[0] && errorDateRange[1]) {
-                        res = await DowntimeService.getMachineIncidentsByDateRange({
-                            machineId: selectedMachine.machineId,
-                            startDate: errorDateRange[0].format('YYYY-MM-DD'),
-                            endDate: errorDateRange[1].format('YYYY-MM-DD'),
-                            page: 0,
-                            size: 100,
-                        });
-                    } else if (isDateRange) {
-                        res = await DowntimeService.getMachineIncidentsByDateRange({
-                            machineId: selectedMachine.machineId,
-                            startDate,
-                            endDate,
-                            page: 0,
-                            size: 100,
-                        });
-                    } else {
-                        res = await DowntimeService.getMachineIncidentsByFilter({
-                            machineId: selectedMachine.machineId,
-                            filterId: filterId ?? 1,
-                            page: 0,
-                            size: 100,
-                        });
-                    }
-
-                    if (!isMounted) return;
-
-                    if (res?.machineInfo) {
-                        setSelectedMachineInfo(res.machineInfo);
-                    } else {
-                        setSelectedMachineInfo({
-                            machineId: selectedMachine.machineId,
-                            machineCode: selectedMachine.machineCode,
-                            machineName: selectedMachine.machineName,
-                            location: selectedMachine.location,
-                            totalDowntimeMinutes: selectedMachine.totalDowntimeMinutes,
-                            formattedTotalDowntime: selectedMachine.formattedDowntime,
-                            totalIncidents: res?.page?.totalElements ?? 0,
-                        });
-                    }
-
-                    setIncidents(res?.page?.content || []);
-                } catch (error: unknown) {
-                    if (!isMounted) return;
-                    console.error('Error fetching machine incidents:', error);
-                    toast.error(
-                        (error as Error)?.message ||
-                            t('common.errorOccurred', 'Không thể tải lịch sử sự cố thiết bị')
-                    );
-                    setIncidents([]);
-                } finally {
-                    if (isMounted) {
-                        setLoadingIncidents(false);
-                    }
-                }
-            };
-
-            fetchIncidents();
-
-            return () => {
-                isMounted = false;
-            };
-        }, [
-            isOpen,
-            selectedMachine?.machineId,
-            filterId,
-            startDate,
-            endDate,
-            isDateRange,
-            errorDateRange,
-            t,
-        ]);
 
         // Machine selection handler
         const handleSelectMachine = useCallback(
             (machine: DowntimeMachineRollupItem) => {
                 setSelectedMachine(machine);
-                setErrorDateRange(null);
                 if (isMobile) {
                     setMobileActiveView('detail');
                 }
@@ -506,23 +351,6 @@ export const ErrorAnalyticsModal: React.FC<ErrorAnalyticsModalProps> = React.mem
             setSelectedWorkshopId(wsId);
         }, []);
 
-        // Lock inner date picker strictly within outer startDate and endDate if in date range mode
-        const disabledDate = useCallback(
-            (current: Dayjs) => {
-                if (!current) return false;
-                if (isDateRange) {
-                    if (startDate && current.isBefore(dayjs(startDate).startOf('day'))) {
-                        return true;
-                    }
-                    if (endDate && current.isAfter(dayjs(endDate).endOf('day'))) {
-                        return true;
-                    }
-                }
-                return false;
-            },
-            [isDateRange, startDate, endDate]
-        );
-
         const resolvedSpaceName = useMemo(() => {
             return currentSpace?.spaceName || fetchedSpaceName || spaceData?.spaceName || '';
         }, [currentSpace?.spaceName, fetchedSpaceName, spaceData?.spaceName]);
@@ -531,40 +359,60 @@ export const ErrorAnalyticsModal: React.FC<ErrorAnalyticsModalProps> = React.mem
             if (activeSelectedWorkshop) {
                 return activeSelectedWorkshop.spaceName;
             }
-            if (!selectedMachine) return '';
-            const ws = machineWorkshopMap.get(selectedMachine.machineId);
+            if (!machineInfo) return '';
+            const ws = machineWorkshopMap.get(machineInfo.machineId);
             if (ws?.name) return ws.name;
-            if (selectedMachine.location) {
-                return selectedMachine.location.split('-')[1]?.trim() || selectedMachine.location;
+            if (machineInfo.location) {
+                return machineInfo.location.split('-')[1]?.trim() || machineInfo.location;
             }
             return '';
-        }, [activeSelectedWorkshop, selectedMachine, machineWorkshopMap]);
+        }, [activeSelectedWorkshop, machineInfo, machineWorkshopMap]);
 
-        const formattedPlantDowntime = useMemo(() => {
-            return formatMinutesToDuration(plantTotalDowntimeMinutes);
-        }, [plantTotalDowntimeMinutes]);
+        const detailPane =
+            isSingleMachineMode || selectedMachine ? (
+                <MachineDetailPane
+                    detail={detail}
+                    machineInfo={machineInfo}
+                    workshopName={selectedWorkshopName}
+                    isXs={isXs}
+                    isMobile={isMobile}
+                />
+            ) : (
+                <div
+                    style={{
+                        flex: 1,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        height: '100%',
+                    }}
+                >
+                    <Empty
+                        description={t('productionOverview.downtimeModal.selectMachinePrompt')}
+                    />
+                </div>
+            );
 
         return (
             <Modal
                 title={
                     <ModalHeader
                         isSingleMachineMode={isSingleMachineMode}
-                        machineName={
-                            selectedMachineInfo?.machineName || selectedMachine?.machineName
-                        }
-                        machineId={selectedMachineInfo?.machineCode || selectedMachine?.machineId}
+                        machineName={machineInfo?.machineName}
+                        machineId={machineInfo?.machineCode ?? undefined}
                         formattedTotalDowntime={
-                            selectedMachineInfo?.formattedTotalDowntime ||
-                            selectedMachine?.formattedDowntime
+                            machineInfo
+                                ? formatSecondsToDuration(machineInfo.totalDowntimeSeconds)
+                                : undefined
                         }
                         plantTotalDowntime={
-                            plantTotalDowntimeMinutes > 0 ? formattedPlantDowntime : undefined
+                            plantTotalDowntimeSeconds > 0
+                                ? formatSecondsToDuration(plantTotalDowntimeSeconds)
+                                : undefined
                         }
                         spaceName={resolvedSpaceName}
                         workshopName={selectedWorkshopName}
-                        isDateRange={isDateRange}
-                        startDate={startDate}
-                        endDate={endDate}
+                        periodLabel={periodLabel}
                         totalMachinesCount={totalAffectedCount || displayedMachines.length}
                         isMobile={isMobile}
                     />
@@ -591,7 +439,7 @@ export const ErrorAnalyticsModal: React.FC<ErrorAnalyticsModalProps> = React.mem
                 }}
                 destroyOnHidden
             >
-                {loadingMachines && machinesList.length === 0 ? (
+                {!isSingleMachineMode && loadingMachines && machinesList.length === 0 ? (
                     <div
                         style={{
                             height: '100%',
@@ -731,7 +579,7 @@ export const ErrorAnalyticsModal: React.FC<ErrorAnalyticsModalProps> = React.mem
                                                         }}
                                                     >
                                                         {t(
-                                                            'productionOverview.downtimeModal.incidentHistory'
+                                                            'productionOverview.downtimeModal.machineDetail'
                                                         )}
                                                     </span>
                                                 ),
@@ -762,7 +610,6 @@ export const ErrorAnalyticsModal: React.FC<ErrorAnalyticsModalProps> = React.mem
                                     workshopOptions={workshopOptions}
                                     sortByError={sortByError}
                                     onToggleSort={handleToggleSort}
-                                    machinesWithErrorCount={machinesWithErrorCount}
                                     machineWorkshopMap={machineWorkshopMap}
                                     isMobile={isMobile}
                                 />
@@ -824,55 +671,7 @@ export const ErrorAnalyticsModal: React.FC<ErrorAnalyticsModalProps> = React.mem
                                     </div>
                                 )}
 
-                                {selectedMachineInfo || selectedMachine ? (
-                                    <>
-                                        <MachineHeroHeader
-                                            machineInfo={
-                                                selectedMachineInfo || {
-                                                    machineId: selectedMachine!.machineId,
-                                                    machineCode: selectedMachine!.machineCode,
-                                                    machineName: selectedMachine!.machineName,
-                                                    location: selectedMachine!.location,
-                                                    totalDowntimeMinutes:
-                                                        selectedMachine!.totalDowntimeMinutes,
-                                                    formattedTotalDowntime:
-                                                        selectedMachine!.formattedDowntime,
-                                                    totalIncidents: incidents.length,
-                                                }
-                                            }
-                                            workshopName={selectedWorkshopName}
-                                            isXs={isXs}
-                                            isMobile={isMobile}
-                                        />
-                                        <IncidentHistoryTable
-                                            incidents={incidents}
-                                            totalIncidents={selectedMachineInfo?.totalIncidents}
-                                            loading={loadingIncidents}
-                                            errorDateRange={errorDateRange}
-                                            onErrorDateRangeChange={setErrorDateRange}
-                                            disabledDate={disabledDate}
-                                            startDate={startDate}
-                                            endDate={endDate}
-                                            isMobile={isMobile}
-                                        />
-                                    </>
-                                ) : (
-                                    <div
-                                        style={{
-                                            flex: 1,
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            justifyContent: 'center',
-                                            height: '100%',
-                                        }}
-                                    >
-                                        <Empty
-                                            description={t(
-                                                'productionOverview.downtimeModal.selectMachinePrompt'
-                                            )}
-                                        />
-                                    </div>
-                                )}
+                                {detailPane}
                             </div>
                         )}
                     </div>
@@ -903,7 +702,6 @@ export const ErrorAnalyticsModal: React.FC<ErrorAnalyticsModalProps> = React.mem
                                 workshopOptions={workshopOptions}
                                 sortByError={sortByError}
                                 onToggleSort={handleToggleSort}
-                                machinesWithErrorCount={machinesWithErrorCount}
                                 machineWorkshopMap={machineWorkshopMap}
                                 isMobile={isMobile}
                             />
@@ -926,55 +724,7 @@ export const ErrorAnalyticsModal: React.FC<ErrorAnalyticsModalProps> = React.mem
                                 flex: isSingleMachineMode ? 1 : undefined,
                             }}
                         >
-                            {selectedMachineInfo || selectedMachine ? (
-                                <>
-                                    <MachineHeroHeader
-                                        machineInfo={
-                                            selectedMachineInfo || {
-                                                machineId: selectedMachine!.machineId,
-                                                machineCode: selectedMachine!.machineCode,
-                                                machineName: selectedMachine!.machineName,
-                                                location: selectedMachine!.location,
-                                                totalDowntimeMinutes:
-                                                    selectedMachine!.totalDowntimeMinutes,
-                                                formattedTotalDowntime:
-                                                    selectedMachine!.formattedDowntime,
-                                                totalIncidents: incidents.length,
-                                            }
-                                        }
-                                        workshopName={selectedWorkshopName}
-                                        isXs={isXs}
-                                        isMobile={isMobile}
-                                    />
-                                    <IncidentHistoryTable
-                                        incidents={incidents}
-                                        totalIncidents={selectedMachineInfo?.totalIncidents}
-                                        loading={loadingIncidents}
-                                        errorDateRange={errorDateRange}
-                                        onErrorDateRangeChange={setErrorDateRange}
-                                        disabledDate={disabledDate}
-                                        startDate={startDate}
-                                        endDate={endDate}
-                                        isMobile={isMobile}
-                                    />
-                                </>
-                            ) : (
-                                <div
-                                    style={{
-                                        flex: 1,
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        justifyContent: 'center',
-                                        height: '100%',
-                                    }}
-                                >
-                                    <Empty
-                                        description={t(
-                                            'productionOverview.downtimeModal.selectMachinePrompt'
-                                        )}
-                                    />
-                                </div>
-                            )}
+                            {detailPane}
                         </div>
                     </div>
                 )}

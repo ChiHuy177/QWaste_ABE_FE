@@ -7,6 +7,7 @@ export interface DashboardDowntimeResponse {
     totalDowntimeSeconds: number;
     plannedDowntimeSeconds: number;
     unplannedDowntimeSeconds: number;
+    incidentCount: number;
 }
 
 export interface DashboardRuntimeResponse {
@@ -184,6 +185,7 @@ export interface DashboardMachineDowntimeSummaryResponse {
     downtimeSeconds: number;
     plannedDowntimeSeconds: number;
     unplannedDowntimeSeconds: number;
+    incidentCount: number;
 }
 
 export interface DashboardMachineProductionSummaryResponse {

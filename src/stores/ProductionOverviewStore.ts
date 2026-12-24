@@ -420,11 +420,9 @@ export const productionOverviewActions = {
                         maxCapacitySeconds: 0,
                         downtimeMinutes: {
                             current: downtimeMins,
-                            overTargetMinutes: 0,
                         },
                         downtimeHours: {
                             current: downtimeHoursVal,
-                            overTargetHours: 0,
                         },
                         runtimeSeconds: totalRuntimeSec,
                         runtimeMinutes: {
@@ -447,6 +445,7 @@ export const productionOverviewActions = {
                             target: plannedQty,
                             unit: 'sp',
                         },
+                        incidentCount: kpis.downtime?.incidentCount,
                         downtimeSplit: kpis.downtime
                             ? {
                                   inShiftMinutes: Math.round(

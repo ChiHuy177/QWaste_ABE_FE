@@ -5,6 +5,7 @@ import { Typography, Select, Tag, Button, Tooltip, Empty, theme } from 'antd';
 import { DesktopOutlined, RightOutlined, SortDescendingOutlined } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import { DowntimeMachineRollupItem } from '@/types/Downtime';
+import { formatSecondsToDuration } from '../errorAnalyticsUtils';
 import { SearchInput } from '@/components/shared/SearchInput/SearchInput';
 
 const { Text } = Typography;
@@ -19,8 +20,9 @@ interface MachineCardItemProps {
 
 const MachineCardItem = React.memo<MachineCardItemProps>(
     ({ machine, isSelected, workshopName, onSelect }) => {
+        const { t } = useTranslation();
         const { token } = theme.useToken();
-        const hasError = (machine.totalDowntimeMinutes || 0) > 0;
+        const hasError = machine.totalDowntimeSeconds > 0;
 
         const handleClick = useCallback(() => {
             onSelect(machine);
@@ -136,6 +138,13 @@ const MachineCardItem = React.memo<MachineCardItemProps>(
                         marginLeft: 8,
                     }}
                 >
+                    {machine.totalIncidents > 0 && (
+                        <Tag style={{ margin: 0, fontSize: 11.5, borderRadius: 8 }}>
+                            {t('productionOverview.downtimeModal.incidentCount', {
+                                count: machine.totalIncidents,
+                            })}
+                        </Tag>
+                    )}
                     {hasError ? (
                         <Tag
                             color="error"
@@ -147,7 +156,7 @@ const MachineCardItem = React.memo<MachineCardItemProps>(
                                 fontWeight: 600,
                             }}
                         >
-                            {machine.formattedDowntime || `${machine.totalDowntimeMinutes}m`}
+                            {formatSecondsToDuration(machine.totalDowntimeSeconds)}
                         </Tag>
                     ) : (
                         <Text
@@ -178,7 +187,8 @@ const MachineCardItem = React.memo<MachineCardItemProps>(
         return (
             prev.isSelected === next.isSelected &&
             prev.machine.machineId === next.machine.machineId &&
-            prev.machine.totalDowntimeMinutes === next.machine.totalDowntimeMinutes &&
+            prev.machine.totalDowntimeSeconds === next.machine.totalDowntimeSeconds &&
+            prev.machine.totalIncidents === next.machine.totalIncidents &&
             prev.machine.machineName === next.machine.machineName &&
             prev.workshopName === next.workshopName &&
             prev.onSelect === next.onSelect
@@ -200,7 +210,6 @@ export interface MachineListSidebarProps {
     workshopOptions: { label: string; value: number | 'all' }[];
     sortByError: boolean;
     onToggleSort: () => void;
-    machinesWithErrorCount: number;
     machineWorkshopMap: Map<string, { id: number; name: string }>;
     isMobile?: boolean;
 }
@@ -217,7 +226,6 @@ export const MachineListSidebar: React.FC<MachineListSidebarProps> = React.memo(
         workshopOptions,
         sortByError,
         onToggleSort,
-        machinesWithErrorCount,
         machineWorkshopMap,
         isMobile,
     }) => {
@@ -321,7 +329,7 @@ export const MachineListSidebar: React.FC<MachineListSidebarProps> = React.memo(
                                 {t('productionOverview.downtimeModal.deviceList')}
                             </Text>
                             <Tag
-                                color={machinesWithErrorCount > 0 ? 'error' : 'default'}
+                                color="default"
                                 variant="filled"
                                 style={{
                                     borderRadius: 10,
@@ -330,13 +338,9 @@ export const MachineListSidebar: React.FC<MachineListSidebarProps> = React.memo(
                                     fontWeight: 600,
                                 }}
                             >
-                                {machinesWithErrorCount > 0
-                                    ? t('productionOverview.downtimeModal.errorMachinesBadge', {
-                                          count: machinesWithErrorCount,
-                                      })
-                                    : t('productionOverview.downtimeModal.totalMachinesBadge', {
-                                          count: filteredSummaryData.length,
-                                      })}
+                                {t('productionOverview.downtimeModal.totalMachinesBadge', {
+                                    count: filteredSummaryData.length,
+                                })}
                             </Tag>
                         </div>
                         <Tooltip
