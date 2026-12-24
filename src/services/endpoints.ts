@@ -256,6 +256,10 @@ export const ENDPOINTS = {
             `${BASE_PATHS.DOWNTIME}/machines/byFilter/${machineId}/incidents`,
         MACHINE_INCIDENTS_BY_DATE_RANGE: (machineId: PathParam) =>
             `${BASE_PATHS.DOWNTIME}/machines/byDateRange/${machineId}/incidents`,
+        MACHINE_STATUS_LOGS_BY_FILTER: (machineId: PathParam) =>
+            `${BASE_PATHS.DOWNTIME}/machines/byFilter/${machineId}/statusLogs`,
+        MACHINE_STATUS_LOGS_BY_DATE_RANGE: (machineId: PathParam) =>
+            `${BASE_PATHS.DOWNTIME}/machines/byDateRange/${machineId}/statusLogs`,
     },
 } as const;
 

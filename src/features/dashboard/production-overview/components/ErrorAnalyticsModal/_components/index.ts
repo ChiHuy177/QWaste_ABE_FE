@@ -1,4 +1,3 @@
 export * from './MachineListSidebar';
-export * from './MachineHeroHeader';
-export * from './IncidentHistoryTable';
+export * from './MachineDetailPane';
 export * from './ModalHeader';

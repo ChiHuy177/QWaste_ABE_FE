@@ -143,11 +143,9 @@ export const MachineDetailView: React.FC<MachineDetailViewProps> = React.memo(
                     maxCapacitySeconds: plannedWorkingSec,
                     downtimeMinutes: {
                         current: downtimeMins,
-                        overTargetMinutes: 0,
                     },
                     downtimeHours: {
                         current: downtimeHoursVal,
-                        overTargetHours: 0,
                     },
                     runtimeSeconds: totalRuntimeSec,
                     runtimeMinutes: {
@@ -170,6 +168,7 @@ export const MachineDetailView: React.FC<MachineDetailViewProps> = React.memo(
                         target: plannedQty,
                         unit: t('productionOverview.machineDetail.pcs', 'sp'),
                     },
+                    incidentCount: down?.incidentCount,
                     downtimeSplit: down
                         ? {
                               inShiftMinutes: Math.round(down.plannedDowntimeSeconds / 60),
@@ -282,11 +281,9 @@ export const MachineDetailView: React.FC<MachineDetailViewProps> = React.memo(
                 maxCapacitySeconds: totalPlannedWorkingSec,
                 downtimeMinutes: {
                     current: downtimeMins,
-                    overTargetMinutes: 0,
                 },
                 downtimeHours: {
                     current: downtimeHoursVal,
-                    overTargetHours: 0,
                 },
                 runtimeSeconds: totalRuntimeSec,
                 runtimeMinutes: {

@@ -25,11 +25,9 @@ export interface KpiSummaryData {
     maxCapacitySeconds?: number;
     downtimeMinutes: {
         current: number;
-        overTargetMinutes: number;
     };
     downtimeHours?: {
         current: number;
-        overTargetHours: number;
     };
     runtimeSeconds?: number;
     runtimeMinutes?: {
@@ -54,6 +52,7 @@ export interface KpiSummaryData {
         unit: string;
     };
     downtimeSplit?: KpiTimeSplit;
+    incidentCount?: number;
     runtimeSplit?: KpiTimeSplit;
     productionSplit?: {
         inShift: number;

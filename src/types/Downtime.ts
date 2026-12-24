@@ -1,3 +1,5 @@
+import type { MachineStatusLogPeriod, MachineStatusLogSort } from './Machine';
+
 export interface PageResponse<T> {
     content: T[];
     pageNumber: number;
@@ -9,29 +11,21 @@ export interface PageResponse<T> {
     empty: boolean;
 }
 
-export interface DowntimeMachineRollupItem {
-    machineId: string;
-    machineCode: string | null;
-    machineName: string;
-    location: string;
-    totalDowntimeMinutes: number;
-    formattedDowntime: string;
-}
-
-export interface DowntimeMachineRollupResponse {
-    page: PageResponse<DowntimeMachineRollupItem>;
-    totalAffectedMachines: number;
-    totalDowntimeMinutes: number;
-}
-
 export interface DowntimeMachineInfo {
     machineId: string;
     machineCode: string | null;
     machineName: string;
     location: string;
-    totalDowntimeMinutes: number;
-    formattedTotalDowntime: string;
+    totalDowntimeSeconds: number;
     totalIncidents: number;
+}
+
+export type DowntimeMachineRollupItem = DowntimeMachineInfo;
+
+export interface DowntimeMachineRollupResponse {
+    page: PageResponse<DowntimeMachineRollupItem>;
+    totalAffectedMachines: number;
+    totalDowntimeSeconds: number;
 }
 
 export interface DowntimeMachineIncidentItem {
@@ -41,8 +35,6 @@ export interface DowntimeMachineIncidentItem {
     rootCause: string | null;
     durationMinutes: number;
     formattedDuration: string;
-    errorName?: string | null;
-    status?: string | null;
 }
 
 export interface DowntimeMachineIncidentResponse {
@@ -50,36 +42,39 @@ export interface DowntimeMachineIncidentResponse {
     page: PageResponse<DowntimeMachineIncidentItem>;
 }
 
-export interface DowntimeMachinesFilterParams {
-    filterId: number;
+export interface DowntimeStatusLogItem {
+    status: 'ERROR';
+    startTime: string;
+    endTime: string | null;
+    durationSeconds: number;
+    continuedFrom: string | null;
+    continuedTo: string | null;
+    ongoing: boolean;
+}
+
+export interface DowntimeMachineStatusLogResponse {
+    machineInfo: DowntimeMachineInfo;
+    page: PageResponse<DowntimeStatusLogItem>;
+}
+
+/** Cùng bộ lọc với thẻ: kỳ có sẵn gửi ca bằng shiftFilterId, khoảng ngày gửi ca bằng filterId. */
+export type DowntimePeriod = MachineStatusLogPeriod;
+
+export interface DowntimeMachinesParams {
+    period: DowntimePeriod;
     spaceId?: number;
     keyword?: string;
     page?: number;
     size?: number;
 }
 
-export interface DowntimeMachinesDateRangeParams {
-    startDate: string;
-    endDate: string;
-    spaceId?: number;
-    keyword?: string;
-    page?: number;
-    size?: number;
+export interface DowntimeMachineIncidentsParams {
+    machineId: string;
+    period: DowntimePeriod;
+    page: number;
+    size: number;
 }
 
-export interface DowntimeMachineIncidentsFilterParams {
-    machineId: string;
-    filterId: number;
-    page?: number;
-    size?: number;
-    sort?: string;
-}
-
-export interface DowntimeMachineIncidentsDateRangeParams {
-    machineId: string;
-    startDate: string;
-    endDate: string;
-    page?: number;
-    size?: number;
-    sort?: string;
+export interface DowntimeMachineStatusLogsParams extends DowntimeMachineIncidentsParams {
+    sort: MachineStatusLogSort;
 }

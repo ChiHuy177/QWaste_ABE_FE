@@ -10,6 +10,7 @@ import {
 } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import { DowntimeMachineInfo } from '@/types/Downtime';
+import { formatSecondsToDuration } from '../errorAnalyticsUtils';
 
 const { Title } = Typography;
 
@@ -30,7 +31,7 @@ export const MachineHeroHeader: React.FC<MachineHeroHeaderProps> = React.memo(
             (machineInfo.location ? machineInfo.location.split('-')[1]?.trim() : '') ||
             t('productionOverview.downtimeModal.workshopTag', 'Xưởng');
 
-        const hasDowntime = (machineInfo.totalDowntimeMinutes || 0) > 0;
+        const hasProblem = machineInfo.totalDowntimeSeconds > 0 || machineInfo.totalIncidents > 0;
 
         return (
             <div
@@ -152,7 +153,7 @@ export const MachineHeroHeader: React.FC<MachineHeroHeaderProps> = React.memo(
                             })}
                         </Tag>
                     )}
-                    {hasDowntime ? (
+                    {hasProblem ? (
                         <Tag
                             color="error"
                             icon={<WarningOutlined />}
@@ -165,9 +166,7 @@ export const MachineHeroHeader: React.FC<MachineHeroHeaderProps> = React.memo(
                             }}
                         >
                             {t('productionOverview.downtimeModal.totalErrorTime', {
-                                time:
-                                    machineInfo.formattedTotalDowntime ||
-                                    `${machineInfo.totalDowntimeMinutes}m`,
+                                time: formatSecondsToDuration(machineInfo.totalDowntimeSeconds),
                             })}
                         </Tag>
                     ) : (

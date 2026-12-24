@@ -25,6 +25,19 @@ export const formatMinutesToDuration = (minutes?: number | null): string => {
 };
 
 /**
+ * Formats total seconds without dropping the seconds part.
+ * e.g. 5520 -> '1h 32m', 90 -> '1m 30s', 45 -> '45s', 0 -> '0m'
+ */
+export const formatSecondsToDuration = (seconds?: number | null): string => {
+    const total = Math.round(seconds ?? 0);
+    if (!(total > 0)) return '0m';
+    const h = Math.floor(total / 3600);
+    const m = Math.floor((total % 3600) / 60);
+    const s = total % 60;
+    return [h && `${h}h`, m && `${m}m`, s && `${s}s`].filter(Boolean).join(' ');
+};
+
+/**
  * Format date and time for incident history cleanly.
  * e.g. time: '08:00 ➔ 11:30' or '14:52 ➔', date: '23/09/2026'
  */

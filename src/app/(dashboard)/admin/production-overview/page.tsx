@@ -15,6 +15,7 @@ import { useAppDispatch, useAppSelector } from '@/stores/hook';
 import { productionOverviewActions } from '@/stores';
 import { IndustryFilter } from '@/types/IndustryFilter';
 import { KpiSummaryData } from '@/types/ProductionOverview';
+import { DowntimePeriod } from '@/types/Downtime';
 import { type TimeFilterApplyPayload } from '@/components/shared/filters/TimeFilterPopover';
 import {
     ProductionOverviewHeader,
@@ -302,11 +303,9 @@ const ProductionOverviewPage: React.FC = () => {
             },
             downtimeMinutes: {
                 current: 0,
-                overTargetMinutes: 0,
             },
             downtimeHours: {
                 current: 0,
-                overTargetHours: 0,
             },
             runtimeSeconds: 0,
             runtimeMinutes: {
@@ -412,7 +411,17 @@ const ProductionOverviewPage: React.FC = () => {
         dispatch(productionOverviewActions.setIsErrorModalOpen(true));
     }, [dispatch, canViewDowntimeIncidents]);
 
-    const downtimeClickHandler = canViewDowntimeIncidents ? handleOpenErrorModal : undefined;
+    const downtimeClickHandler =
+        canViewDowntimeIncidents && (!selectedMachineCode || resolvedMachineId)
+            ? handleOpenErrorModal
+            : undefined;
+
+    const downtimePeriod = useMemo<DowntimePeriod | null>(() => {
+        if (isCustomRangeMode) return { startDate, endDate, filterId: selectedTimePeriod };
+        return selectedTimePeriod
+            ? { filterId: selectedTimePeriod, shiftFilterId: selectedShiftFilterId }
+            : null;
+    }, [isCustomRangeMode, startDate, endDate, selectedTimePeriod, selectedShiftFilterId]);
 
     const handleCloseErrorModal = useCallback(() => {
         dispatch(productionOverviewActions.setIsErrorModalOpen(false));
@@ -452,15 +461,6 @@ const ProductionOverviewPage: React.FC = () => {
     const handleExportExcel = useCallback(async () => {
         toast.info(t('common.featureUnderDevelopment', 'Tính năng đang được phát triển'));
     }, [t]);
-
-    const restrictMachineIds = useMemo(() => {
-        if (!selectedMachineCode) return undefined;
-        const ids = [selectedMachineCode];
-        if (resolvedMachineId && resolvedMachineId !== selectedMachineCode) {
-            ids.push(resolvedMachineId);
-        }
-        return ids;
-    }, [selectedMachineCode, resolvedMachineId]);
 
     const headerActions = useMemo(
         () => (
@@ -577,11 +577,9 @@ const ProductionOverviewPage: React.FC = () => {
                     onClose={handleCloseErrorModal}
                     spaceId={selectedFactoryId}
                     spaces={spaces}
-                    filterId={selectedTimePeriod}
-                    startDate={startDate}
-                    endDate={endDate}
-                    isDateRange={isCustomRangeMode}
-                    restrictToMachineIds={restrictMachineIds}
+                    period={downtimePeriod}
+                    periodLabel={activeFilterLabel}
+                    machineId={selectedMachineCode ? resolvedMachineId : null}
                 />
             )}
         </div>

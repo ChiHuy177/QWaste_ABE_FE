@@ -15,9 +15,7 @@ export interface ModalHeaderProps {
     plantTotalDowntime?: string;
     spaceName?: string;
     workshopName?: string;
-    isDateRange: boolean;
-    startDate: string;
-    endDate: string;
+    periodLabel: string;
     totalMachinesCount: number;
     isMobile?: boolean;
 }
@@ -31,9 +29,7 @@ export const ModalHeader: React.FC<ModalHeaderProps> = React.memo(
         plantTotalDowntime,
         spaceName,
         workshopName,
-        isDateRange,
-        startDate,
-        endDate,
+        periodLabel,
         totalMachinesCount,
         isMobile,
     }) => {
@@ -41,17 +37,15 @@ export const ModalHeader: React.FC<ModalHeaderProps> = React.memo(
         const { token } = theme.useToken();
 
         const titleText = isSingleMachineMode
-            ? `${t('productionOverview.downtimeModal.title')} — ${machineName || machineId || ''}`
+            ? [t('productionOverview.downtimeModal.title'), machineName || machineId]
+                  .filter(Boolean)
+                  .join(' — ')
             : t('productionOverview.downtimeModal.title');
 
         const subtitlePlant =
             (isSingleMachineMode ? workshopName : spaceName) ||
             spaceName ||
             t('common.allPlant', 'Toàn nhà máy');
-
-        const dateRangeText = isDateRange
-            ? `${startDate} • ${endDate}`
-            : startDate || t('filters.today', 'Hôm nay');
 
         return (
             <div
@@ -112,24 +106,26 @@ export const ModalHeader: React.FC<ModalHeaderProps> = React.memo(
                                 marginTop: 2,
                             }}
                         >
-                            {subtitlePlant} • {dateRangeText}
+                            {[subtitlePlant, periodLabel].filter(Boolean).join(' • ')}
                         </Text>
                     </div>
                 </div>
 
                 {isSingleMachineMode ? (
-                    <Tag
-                        color="error"
-                        style={{
-                            borderRadius: 12,
-                            margin: 0,
-                            padding: '2px 10px',
-                            fontWeight: 600,
-                            fontSize: 12,
-                        }}
-                    >
-                        {formattedTotalDowntime || '0m'}
-                    </Tag>
+                    formattedTotalDowntime && (
+                        <Tag
+                            color="error"
+                            style={{
+                                borderRadius: 12,
+                                margin: 0,
+                                padding: '2px 10px',
+                                fontWeight: 600,
+                                fontSize: 12,
+                            }}
+                        >
+                            {formattedTotalDowntime}
+                        </Tag>
+                    )
                 ) : (
                     <div
                         style={{

@@ -7,7 +7,6 @@ import {
     BarChartOutlined,
     ClockCircleOutlined,
     DashboardOutlined,
-    FallOutlined,
     InboxOutlined,
     RiseOutlined,
 } from '@ant-design/icons';
@@ -148,27 +147,6 @@ export const KpiCardsSection: React.FC<KpiCardsSectionProps> = React.memo(
                 : (data.actualCapacity?.rateVsMax ?? 0);
         const showCapacity = isMachineView && totalCapacitySeconds > 0;
 
-        const renderDowntimeOverTarget = (totalMinutes: number) => {
-            if (!totalMinutes || totalMinutes <= 0) {
-                return t('productionOverview.kpi.withinLimit');
-            }
-            const h = Math.floor(totalMinutes / 60);
-            const m = totalMinutes % 60;
-            let formattedText = '';
-            if (h > 0 && m > 0) {
-                formattedText = `+${h.toLocaleString()} ${hoursUnit} ${m} ${minutesUnit} ${t('productionOverview.kpi.overTarget', 'vượt mục tiêu')}`;
-            } else if (h > 0) {
-                formattedText = `+${h.toLocaleString()} ${t('productionOverview.kpi.hoursOverTarget', 'giờ vượt mục tiêu')}`;
-            } else {
-                formattedText = `+${m} ${t('productionOverview.kpi.minutesOverTarget', 'phút vượt mục tiêu')}`;
-            }
-            return (
-                <>
-                    <FallOutlined /> {formattedText}
-                </>
-            );
-        };
-
         const oeeValue = data.oee.current;
         const statusLevel: KpiStatusLevel =
             oeeValue !== null && oeeValue >= data.oee.target
@@ -264,7 +242,13 @@ export const KpiCardsSection: React.FC<KpiCardsSectionProps> = React.memo(
                     icon={<ClockCircleOutlined />}
                     parts={durationParts(totalDowntimeMinutes)}
                     split={timeSplit(data.downtimeSplit)}
-                    footer={renderDowntimeOverTarget(data.downtimeMinutes.overTargetMinutes)}
+                    footer={
+                        data.incidentCount == null
+                            ? undefined
+                            : t('productionOverview.kpi.incidentCount', {
+                                  count: data.incidentCount,
+                              })
+                    }
                     onClick={onDowntimeClick}
                     ariaLabel={
                         onDowntimeClick ? t('productionOverview.kpi.viewErrorAnalytics') : undefined
