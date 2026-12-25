@@ -295,7 +295,6 @@ const ProductionOverviewPage: React.FC = () => {
             oee: {
                 current: null,
                 target: 85.0,
-                yesterdayDiff: null,
                 statusTag: '',
             },
             downtimeMinutes: {

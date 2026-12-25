@@ -95,10 +95,9 @@ interface KpiTitleProps {
     tone: KpiTone;
     title: string;
     icon?: React.ReactNode;
-    extra?: React.ReactNode;
 }
 
-const KpiTitle: React.FC<KpiTitleProps> = ({ tone, title, icon, extra }) => {
+const KpiTitle: React.FC<KpiTitleProps> = ({ tone, title, icon }) => {
     const { token } = theme.useToken();
     return (
         <div
@@ -122,27 +121,26 @@ const KpiTitle: React.FC<KpiTitleProps> = ({ tone, title, icon, extra }) => {
             >
                 {title}
             </Text>
-            {extra ??
-                (icon && (
-                    <span
-                        aria-hidden
-                        style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            width: 28,
-                            height: 28,
-                            flexShrink: 0,
-                            borderRadius: token.borderRadius,
-                            color: tone.main,
-                            backgroundColor: token.colorBgContainer,
-                            border: `1px solid ${tone.border}`,
-                            fontSize: 14,
-                        }}
-                    >
-                        {icon}
-                    </span>
-                ))}
+            {icon && (
+                <span
+                    aria-hidden
+                    style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        width: 28,
+                        height: 28,
+                        flexShrink: 0,
+                        borderRadius: token.borderRadius,
+                        color: tone.main,
+                        backgroundColor: token.colorBgContainer,
+                        border: `1px solid ${tone.border}`,
+                        fontSize: 14,
+                    }}
+                >
+                    {icon}
+                </span>
+            )}
         </div>
     );
 };
@@ -312,8 +310,6 @@ interface KpiHeroCardProps {
     targetLabel: string;
     value: number | null;
     emptyReason?: string;
-    valueSuffix: string;
-    delta: number | null;
     target: number;
     statusLabel: string;
     statusLevel: KpiStatusLevel;
@@ -325,8 +321,6 @@ export const KpiHeroCard: React.FC<KpiHeroCardProps> = ({
     targetLabel,
     value,
     emptyReason,
-    valueSuffix,
-    delta,
     target,
     statusLabel,
     statusLevel,
@@ -343,25 +337,7 @@ export const KpiHeroCard: React.FC<KpiHeroCardProps> = ({
 
     return (
         <KpiCardShell tone={tone} padding={24} gap={16}>
-            <KpiTitle
-                tone={tone}
-                title={title}
-                extra={
-                    delta !== null && (
-                        <Tag
-                            color={delta >= 0 ? 'success' : 'warning'}
-                            icon={delta >= 0 ? <RiseOutlined /> : <FallOutlined />}
-                            style={{
-                                margin: 0,
-                                fontWeight: 600,
-                                borderRadius: token.borderRadiusSM,
-                            }}
-                        >
-                            {delta >= 0 ? `+${delta}` : delta}%
-                        </Tag>
-                    )
-                }
-            />
+            <KpiTitle tone={tone} title={title} />
             <div
                 style={{
                     flex: 1,
@@ -371,21 +347,12 @@ export const KpiHeroCard: React.FC<KpiHeroCardProps> = ({
                     gap: 12,
                 }}
             >
-                <div style={{ display: 'flex', alignItems: 'baseline', flexWrap: 'wrap', gap: 8 }}>
-                    <KpiValue
-                        tone={tone}
-                        parts={
-                            value === null ? [{ value: '—' }] : [{ value: `${value}`, unit: '%' }]
-                        }
-                        size={44}
-                        muted={value === null}
-                    />
-                    {delta !== null && (
-                        <Text style={{ fontSize: 13, color: token.colorTextSecondary }}>
-                            {valueSuffix}
-                        </Text>
-                    )}
-                </div>
+                <KpiValue
+                    tone={tone}
+                    parts={value === null ? [{ value: '—' }] : [{ value: `${value}`, unit: '%' }]}
+                    size={44}
+                    muted={value === null}
+                />
                 {value !== null && (
                     <Progress
                         percent={Math.max(0, Math.min(100, value))}

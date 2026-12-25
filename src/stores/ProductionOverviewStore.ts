@@ -388,7 +388,6 @@ export const productionOverviewActions = {
 
                 if (kpis && (kpis.efficiency || kpis.downtime || kpis.runtime || kpis.production)) {
                     const totalEff = kpis.efficiency?.totalEfficiencyPercentage ?? null;
-                    const effDelta = kpis.efficiency?.efficiencyDeltaPercentage ?? null;
                     const totalDowntimeSec = kpis.downtime?.totalDowntimeSeconds ?? 0;
                     const downtimeHoursVal = Number((totalDowntimeSec / 3600).toFixed(1));
                     const downtimeMins = Math.round(totalDowntimeSec / 60);
@@ -408,7 +407,6 @@ export const productionOverviewActions = {
                         oee: {
                             current: oeeVal,
                             target: 85.0,
-                            yesterdayDiff: effDelta != null ? Number(effDelta.toFixed(1)) : null,
                             statusTag: '',
                             noPlannedWorkingTime: kpis.efficiency != null && totalEff === null,
                         },

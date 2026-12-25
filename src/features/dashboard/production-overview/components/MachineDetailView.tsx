@@ -75,10 +75,6 @@ export const MachineDetailView: React.FC<MachineDetailViewProps> = React.memo(
                     eff?.efficiencyPercentage != null
                         ? Number(eff.efficiencyPercentage.toFixed(1))
                         : null;
-                const yesterdayDiffVal =
-                    eff?.efficiencyDeltaPercentage != null
-                        ? Number(eff.efficiencyDeltaPercentage.toFixed(1))
-                        : null;
 
                 const totalDowntimeSec = down?.downtimeSeconds ?? 0;
                 const downtimeMins = Math.round(totalDowntimeSec / 60);
@@ -124,7 +120,6 @@ export const MachineDetailView: React.FC<MachineDetailViewProps> = React.memo(
                     oee: {
                         current: oeeVal,
                         target: 85.0,
-                        yesterdayDiff: yesterdayDiffVal,
                         statusTag,
                         noPlannedWorkingTime: eff != null && oeeVal === null,
                     },
@@ -263,7 +258,6 @@ export const MachineDetailView: React.FC<MachineDetailViewProps> = React.memo(
                 oee: {
                     current: oeeVal,
                     target: 85.0,
-                    yesterdayDiff: null,
                     statusTag,
                 },
                 maxCapacity: {
