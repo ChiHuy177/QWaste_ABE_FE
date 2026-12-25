@@ -32,7 +32,12 @@ import { ExcelExportService } from '@/services/ExcelExportService';
 import { IndustryFilterService } from '@/services/IndustryFilterService';
 import { IndustryFilter } from '@/types/IndustryFilter';
 import { SpaceOverview } from '@/types/Space';
-import { MachineStatusWsMessage, MachineWithStatusLogsSummary, PressMode } from '@/types/Machine';
+import {
+    MachineStatusLogPeriod,
+    MachineStatusWsMessage,
+    MachineWithStatusLogsSummary,
+    PressMode,
+} from '@/types/Machine';
 import isoWeek from 'dayjs/plugin/isoWeek';
 import quarterOfYear from 'dayjs/plugin/quarterOfYear';
 
@@ -961,6 +966,25 @@ const SpaceMonitoringPage: React.FC = () => {
         [spaces, activeFactoryId, activeTimePeriodLabel, selectedTimePeriod]
     );
 
+    const statusLogPeriod = useMemo<MachineStatusLogPeriod | null>(() => {
+        if (isDateRange) {
+            return {
+                startDate: selectedStartDate,
+                endDate: selectedEndDate,
+                filterId: selectedTimePeriod,
+            };
+        }
+        return selectedTimePeriod
+            ? { filterId: selectedTimePeriod, shiftFilterId: selectedShiftFilterId }
+            : null;
+    }, [
+        isDateRange,
+        selectedStartDate,
+        selectedEndDate,
+        selectedTimePeriod,
+        selectedShiftFilterId,
+    ]);
+
     const showShiftSplit = currentShiftId == null;
 
     const factoryStats = useMemo(() => {
@@ -1046,6 +1070,7 @@ const SpaceMonitoringPage: React.FC = () => {
                         onToggle={handleToggleSpace}
                         filterInfo={gridFilterInfo}
                         showShiftSplit={showShiftSplit}
+                        statusLogPeriod={statusLogPeriod}
                     />
                 </>
             )}

@@ -1,13 +1,12 @@
 import React from 'react';
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import '@testing-library/jest-dom';
-import { configureStore, createSlice } from '@reduxjs/toolkit';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { Provider } from 'react-redux';
 import { MachineService } from '@/services/MachineService';
-import { MachineDetailView } from './MachineDetailView';
-import { MachineStatusLogTab } from './MachineStatusLogTab';
+import type { MachineOverview, MachineStatusLogPeriod } from '@/types/Machine';
+import MachineStatusLogTab from './MachineStatusLogTab';
+import MachineTimelineModal from './MachineTimelineModal';
 
 jest.mock('react-i18next', () => {
     const t = (key: string, options?: Record<string, unknown>) =>
@@ -29,47 +28,30 @@ jest.mock('@/services/MachineService', () => ({
     MachineService: { getMachineStatusLogs: jest.fn() },
 }));
 
-jest.mock('./MachineDetailHeader', () => ({ MachineDetailHeader: () => null }));
-jest.mock('./KpiCardsSection', () => ({ KpiCardsSection: () => null }));
-jest.mock('./MachineOutputChart', () => ({ MachineOutputChart: () => <div>output-chart</div> }));
-jest.mock('./MachinePerformanceChart', () => ({ MachinePerformanceChart: () => null }));
-
 const getLogs = MachineService.getMachineStatusLogs as jest.Mock;
 const lastParams = () => getLogs.mock.calls[getLogs.mock.calls.length - 1][0];
 
-const filterSlice = createSlice({
-    name: 'productionOverview',
-    initialState: {
-        timeFilterMode: 'PRESET',
-        selectedTimePeriod: 4 as number | null,
-        selectedShiftFilterId: null as number | null,
-        selectedStartDate: '2026-12-01',
-        selectedEndDate: '2026-12-22',
-    },
-    reducers: { patch: (state, action) => ({ ...state, ...action.payload }) },
-});
+const PRESET: MachineStatusLogPeriod = { filterId: 4, shiftFilterId: null };
 
 const setup = (ui: React.ReactElement) => {
-    const store = configureStore({ reducer: { productionOverview: filterSlice.reducer } });
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    render(
-        <Provider store={store}>
-            <QueryClientProvider client={client}>{ui}</QueryClientProvider>
-        </Provider>
-    );
-    return {
-        patch: (value: object) => act(() => void store.dispatch(filterSlice.actions.patch(value))),
-    };
+    return render(ui, {
+        wrapper: ({ children }) => (
+            <QueryClientProvider client={client}>{children}</QueryClientProvider>
+        ),
+    });
 };
 
-const detailView = (
-    <MachineDetailView
-        machineCode="PR09"
-        machineId="m1"
-        machineList={[]}
-        onSelectMachine={jest.fn()}
-        onBack={jest.fn()}
-    />
+const machine = {
+    machineId: 'm1',
+    machineCode: 'PR14',
+    machineName: 'PR14',
+    currentStatus: 'RUNTIME',
+    runtimeByStatus: { RUNTIME: 3600 },
+} as unknown as MachineOverview;
+
+const popup = (period?: MachineStatusLogPeriod) => (
+    <MachineTimelineModal open onClose={jest.fn()} machine={machine} statusLogPeriod={period} />
 );
 
 describe('Tab log trạng thái máy', () => {
@@ -92,7 +74,7 @@ describe('Tab log trạng thái máy', () => {
     });
 
     it('hiện trạng thái, giờ tới giây, đang diễn ra và tổng số dòng', async () => {
-        setup(<MachineStatusLogTab machineId="m1" />);
+        setup(<MachineStatusLogTab machineId="m1" period={PRESET} />);
 
         expect(await screen.findByText('22/12/2026 09:20:00')).toBeInTheDocument();
         expect(screen.getAllByText('17/12/2026 15:17:44')).toHaveLength(2);
@@ -112,7 +94,7 @@ describe('Tab log trạng thái máy', () => {
 
     it('đổi chiều sắp xếp hoặc đổi kỳ thì về trang đầu', async () => {
         const user = userEvent.setup();
-        const { patch } = setup(<MachineStatusLogTab machineId="m1" />);
+        const { rerender } = setup(<MachineStatusLogTab machineId="m1" period={PRESET} />);
         await screen.findByText('22/12/2026 09:20:00');
 
         await user.click(screen.getByTitle('3'));
@@ -128,7 +110,12 @@ describe('Tab log trạng thái máy', () => {
         );
 
         getLogs.mockClear();
-        patch({ timeFilterMode: 'CUSTOM_RANGE', selectedTimePeriod: null });
+        rerender(
+            <MachineStatusLogTab
+                machineId="m1"
+                period={{ startDate: '2026-12-01', endDate: '2026-12-22', filterId: null }}
+            />
+        );
         await waitFor(() => expect(getLogs).toHaveBeenCalledTimes(1));
         expect(lastParams()).toMatchObject({
             page: 0,
@@ -139,7 +126,7 @@ describe('Tab log trạng thái máy', () => {
     it('API lỗi thì báo theo message của backend', async () => {
         const error = new Error('Bad request');
         getLogs.mockRejectedValue(error);
-        setup(<MachineStatusLogTab machineId="m1" />);
+        setup(<MachineStatusLogTab machineId="m1" period={PRESET} />);
 
         await waitFor(() =>
             expect(mockHandleError).toHaveBeenCalledWith(error, {
@@ -151,7 +138,7 @@ describe('Tab log trạng thái máy', () => {
 
     it('lỗi 403 để thông báo chung của app xử lý, không báo lặp', async () => {
         getLogs.mockRejectedValue({ response: { status: 403 } });
-        setup(<MachineStatusLogTab machineId="m1" />);
+        setup(<MachineStatusLogTab machineId="m1" period={PRESET} />);
 
         await waitFor(() => expect(getLogs).toHaveBeenCalledTimes(1));
         await waitFor(() =>
@@ -162,23 +149,49 @@ describe('Tab log trạng thái máy', () => {
 
     it('không có quyền thì không thấy tab và không gọi API', () => {
         mockCan.mockReturnValue(false);
-        setup(detailView);
+        setup(popup(PRESET));
 
         expect(screen.queryByRole('tab')).not.toBeInTheDocument();
-        expect(screen.getByText('output-chart')).toBeInTheDocument();
+        expect(screen.getByText('machineManagement.timeline.statistics')).toBeInTheDocument();
         expect(getLogs).not.toHaveBeenCalled();
         expect(mockCan).toHaveBeenCalledWith('view', 'machine_status_log');
     });
 
     it('có quyền thì chỉ gọi API khi mở tab', async () => {
         mockCan.mockReturnValue(true);
-        setup(detailView);
-        expect(screen.getByText('output-chart')).toBeInTheDocument();
+        setup(popup(PRESET));
+        expect(screen.getByText('machineManagement.timeline.statistics')).toBeInTheDocument();
         expect(getLogs).not.toHaveBeenCalled();
 
         await userEvent.click(
             screen.getByRole('tab', { name: 'productionOverview.statusLog.tab' })
         );
         await waitFor(() => expect(getLogs).toHaveBeenCalledTimes(1));
+        expect(lastParams()).toMatchObject({ machineId: 'm1', period: PRESET });
+    });
+
+    it('đóng popup rồi mở lại thì về tab Tổng quan', async () => {
+        mockCan.mockReturnValue(true);
+        const { rerender } = setup(popup(PRESET));
+        await userEvent.click(
+            screen.getByRole('tab', { name: 'productionOverview.statusLog.tab' })
+        );
+        await waitFor(() => expect(getLogs).toHaveBeenCalledTimes(1));
+
+        rerender(<MachineTimelineModal open={false} onClose={jest.fn()} machine={null} />);
+        await waitFor(() => expect(screen.queryByRole('tab')).not.toBeInTheDocument());
+        rerender(popup(PRESET));
+
+        expect(screen.getByRole('tab', { selected: true })).toHaveTextContent(
+            'productionOverview.statusLog.overviewTab'
+        );
+    });
+
+    it('trang không truyền kỳ đang xem thì popup giữ như cũ, không có tab', () => {
+        mockCan.mockReturnValue(true);
+        setup(popup());
+
+        expect(screen.queryByRole('tab')).not.toBeInTheDocument();
+        expect(screen.getByText('machineManagement.timeline.statistics')).toBeInTheDocument();
     });
 });

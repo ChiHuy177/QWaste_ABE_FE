@@ -2,7 +2,6 @@
 
 import React, { useEffect, useCallback, useMemo } from 'react';
 import { Col, Row, Spin } from 'antd';
-import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import dayjs from 'dayjs';
 import isoWeek from 'dayjs/plugin/isoWeek';
@@ -25,7 +24,6 @@ import {
     ProductPlanVsActualChartCard,
     MachineDetailView,
     ErrorAnalyticsModal,
-    machineStatusLogQueryKeys,
     type MachineListItem,
 } from '@/features/dashboard/production-overview';
 
@@ -44,7 +42,6 @@ const isShiftActiveHelper = (filter: IndustryFilter): boolean => {
 const ProductionOverviewPage: React.FC = () => {
     const { t, i18n } = useTranslation();
     const dispatch = useAppDispatch();
-    const queryClient = useQueryClient();
     const { checkPermission } = usePermissionCheck();
     usePageTitle(t('permissionSubjects.production_overview'));
 
@@ -429,9 +426,8 @@ const ProductionOverviewPage: React.FC = () => {
 
     const handleRefresh = useCallback(() => {
         dispatch(productionOverviewActions.search());
-        queryClient.invalidateQueries({ queryKey: machineStatusLogQueryKeys.lists });
         toast.success(t('productionOverview.actions.refreshSuccess'));
-    }, [dispatch, queryClient, t]);
+    }, [dispatch, t]);
 
     const handleApplyTimeFilter = useCallback(
         (payload: TimeFilterApplyPayload) => {
