@@ -9,7 +9,6 @@ import dayjs from 'dayjs';
 import { useTranslation } from 'react-i18next';
 import { useApiErrorHandler } from '@/hooks/useApiErrorHandler';
 import { MachineService } from '@/services/MachineService';
-import { useAppSelector } from '@/stores/hook';
 import type {
     MachineStatusLog,
     MachineStatusLogPeriod,
@@ -21,11 +20,10 @@ const DEFAULT_PAGE_SIZE = 20;
 const PAGE_SIZE_OPTIONS = ['20', '50', '100'];
 const SORT_DEFAULT: MachineStatusLogSort = 'startTime,desc';
 
-export const machineStatusLogQueryKeys = {
-    lists: ['machineStatusLogs', 'list'] as const,
+const machineStatusLogQueryKeys = {
     list: (
-        machineId: string | null | undefined,
-        period: MachineStatusLogPeriod | null,
+        machineId: string,
+        period: MachineStatusLogPeriod,
         page: number,
         size: number,
         sort: MachineStatusLogSort
@@ -35,23 +33,13 @@ export const machineStatusLogQueryKeys = {
 const formatDateTime = (value: string) => dayjs(value).format('DD/MM/YYYY HH:mm:ss');
 
 interface MachineStatusLogTabProps {
-    machineId?: string | null;
+    machineId: string;
+    period: MachineStatusLogPeriod;
 }
 
-export const MachineStatusLogTab: React.FC<MachineStatusLogTabProps> = ({ machineId }) => {
+const MachineStatusLogTab: React.FC<MachineStatusLogTabProps> = ({ machineId, period }) => {
     const { t } = useTranslation();
     const { handleError } = useApiErrorHandler();
-    const timeFilterMode = useAppSelector((state) => state.productionOverview.timeFilterMode);
-    const filterId = useAppSelector((state) => state.productionOverview.selectedTimePeriod);
-    const shiftFilterId = useAppSelector((state) => state.productionOverview.selectedShiftFilterId);
-    const startDate = useAppSelector((state) => state.productionOverview.selectedStartDate);
-    const endDate = useAppSelector((state) => state.productionOverview.selectedEndDate);
-
-    const period = useMemo<MachineStatusLogPeriod | null>(() => {
-        if (timeFilterMode !== 'PRESET') return { startDate, endDate, filterId };
-        return filterId ? { filterId, shiftFilterId } : null;
-    }, [timeFilterMode, filterId, shiftFilterId, startDate, endDate]);
-
     const scope = JSON.stringify([machineId, period]);
     const [paging, setPaging] = useState({ scope, page: 0 });
     const [size, setSize] = useState(DEFAULT_PAGE_SIZE);
@@ -62,14 +50,14 @@ export const MachineStatusLogTab: React.FC<MachineStatusLogTabProps> = ({ machin
         queryKey: machineStatusLogQueryKeys.list(machineId, period, page, size, sort),
         queryFn: () =>
             MachineService.getMachineStatusLogs({
-                machineId: machineId as string,
-                period: period as MachineStatusLogPeriod,
+                machineId,
+                period,
                 page,
                 size,
                 sort,
             }),
-        enabled: !!machineId && !!period,
         placeholderData: keepPreviousData,
+        staleTime: 0,
         retry: false,
     });
 
@@ -145,7 +133,7 @@ export const MachineStatusLogTab: React.FC<MachineStatusLogTabProps> = ({ machin
             dataSource={data?.content}
             loading={isFetching}
             onChange={handleTableChange}
-            scroll={{ x: 'max-content' }}
+            scroll={{ x: 'max-content', y: '50vh' }}
             pagination={{
                 current: page + 1,
                 pageSize: size,
@@ -163,3 +151,5 @@ export const MachineStatusLogTab: React.FC<MachineStatusLogTabProps> = ({ machin
         />
     );
 };
+
+export default React.memo(MachineStatusLogTab);

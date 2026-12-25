@@ -1,9 +1,8 @@
 'use client';
 
 import React, { useMemo } from 'react';
-import { Col, Row, Tabs } from 'antd';
+import { Col, Row } from 'antd';
 import { useTranslation } from 'react-i18next';
-import { useAbility } from '@/contexts/AbilityContext';
 import {
     DashboardMachineProductionSeriesResponse,
     SingleMachinePerformanceResponse,
@@ -14,7 +13,6 @@ import { MachineDetailHeader } from './MachineDetailHeader';
 import { KpiCardsSection } from './KpiCardsSection';
 import { MachineOutputChart } from './MachineOutputChart';
 import { MachinePerformanceChart } from './MachinePerformanceChart';
-import { MachineStatusLogTab } from './MachineStatusLogTab';
 
 export interface MachineListItem {
     machineId?: string;
@@ -42,7 +40,6 @@ interface MachineDetailViewProps {
 export const MachineDetailView: React.FC<MachineDetailViewProps> = React.memo(
     ({
         machineCode,
-        machineId,
         machineName,
         machineList,
         productionSeries,
@@ -57,7 +54,6 @@ export const MachineDetailView: React.FC<MachineDetailViewProps> = React.memo(
         onDowntimeClick,
     }) => {
         const { t } = useTranslation();
-        const canViewStatusLog = useAbility().can('view', 'machine_status_log');
 
         // Compute live KPI summary prioritizing dedicated single machine KPI endpoints
         const computedKpi = useMemo<KpiSummaryData>(() => {
@@ -321,29 +317,6 @@ export const MachineDetailView: React.FC<MachineDetailViewProps> = React.memo(
             return (lastBucket?.runtimeSeconds ?? 0) > 0;
         }, [singleMachineKpis, performanceSeries]);
 
-        const charts = (
-            <Row gutter={[16, 16]}>
-                <Col xs={24} lg={12}>
-                    <MachineOutputChart
-                        machineCode={machineCode}
-                        machineName={machineName}
-                        seriesData={productionSeries}
-                        isLoading={isLoadingSeries}
-                        subtitle={subtitle}
-                    />
-                </Col>
-                <Col xs={24} lg={12}>
-                    <MachinePerformanceChart
-                        machineCode={machineCode}
-                        machineName={machineName}
-                        performanceData={performanceSeries}
-                        isLoading={isLoadingPerformance}
-                        subtitle={subtitle}
-                    />
-                </Col>
-            </Row>
-        );
-
         return (
             <div>
                 {/* Isolated, memoized Machine Header & Switcher Bar */}
@@ -365,25 +338,26 @@ export const MachineDetailView: React.FC<MachineDetailViewProps> = React.memo(
                 />
 
                 {/* Charts Section: Timeline Output & Performance Operating Hours / Efficiency */}
-                {canViewStatusLog ? (
-                    <Tabs
-                        items={[
-                            {
-                                key: 'overview',
-                                label: t('productionOverview.statusLog.overviewTab'),
-                                children: charts,
-                            },
-                            {
-                                key: 'statusLog',
-                                label: t('productionOverview.statusLog.tab'),
-                                destroyOnHidden: true,
-                                children: <MachineStatusLogTab machineId={machineId} />,
-                            },
-                        ]}
-                    />
-                ) : (
-                    charts
-                )}
+                <Row gutter={[16, 16]}>
+                    <Col xs={24} lg={12}>
+                        <MachineOutputChart
+                            machineCode={machineCode}
+                            machineName={machineName}
+                            seriesData={productionSeries}
+                            isLoading={isLoadingSeries}
+                            subtitle={subtitle}
+                        />
+                    </Col>
+                    <Col xs={24} lg={12}>
+                        <MachinePerformanceChart
+                            machineCode={machineCode}
+                            machineName={machineName}
+                            performanceData={performanceSeries}
+                            isLoading={isLoadingPerformance}
+                            subtitle={subtitle}
+                        />
+                    </Col>
+                </Row>
             </div>
         );
     }

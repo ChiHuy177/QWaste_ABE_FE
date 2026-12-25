@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo } from 'react';
-import { Modal, Typography, Tag, Flex, Empty, Row, Col, Divider, Space, Spin } from 'antd';
+import { Modal, Typography, Tag, Flex, Empty, Row, Col, Divider, Space, Spin, Tabs } from 'antd';
 import {
     PlayCircleOutlined,
     PauseCircleOutlined,
@@ -16,8 +16,10 @@ import {
 } from '@ant-design/icons';
 import { useTranslation } from 'react-i18next';
 import { theme } from 'antd';
-import { MachineOverview } from '@/types/Machine';
+import { useAbility } from '@/contexts/AbilityContext';
+import { MachineOverview, MachineStatusLogPeriod } from '@/types/Machine';
 import { getVisiblePressModeLabelKey } from '@/utils/pressModeUtils';
+import MachineStatusLogTab from './MachineStatusLogTab';
 const { Title, Text } = Typography;
 
 interface MachineTimelineModalProps {
@@ -31,6 +33,7 @@ interface MachineTimelineModalProps {
         timePeriod?: string;
         timePeriodValue?: string;
     };
+    statusLogPeriod?: MachineStatusLogPeriod | null;
 }
 
 const MachineTimelineModal: React.FC<MachineTimelineModalProps> = ({
@@ -39,8 +42,10 @@ const MachineTimelineModal: React.FC<MachineTimelineModalProps> = ({
     machine,
     loading,
     filterInfo,
+    statusLogPeriod,
 }) => {
     const { t } = useTranslation();
+    const canViewStatusLog = useAbility().can('view', 'machine_status_log');
     const { token } = theme.useToken();
 
     // Muted, professional color palette
@@ -754,6 +759,23 @@ const MachineTimelineModal: React.FC<MachineTimelineModalProps> = ({
         ? getStatusConfig(machine.currentStatus)
         : null;
 
+    const statistics = (
+        <div>
+            <Text
+                style={{
+                    display: 'block',
+                    fontSize: 15,
+                    fontWeight: 500,
+                    marginBottom: token.margin,
+                    color: token.colorText,
+                }}
+            >
+                {t('machineManagement.timeline.statistics')}
+            </Text>
+            {renderStats()}
+        </div>
+    );
+
     return (
         <Modal
             title={
@@ -843,6 +865,7 @@ const MachineTimelineModal: React.FC<MachineTimelineModalProps> = ({
             width="95%"
             style={{ maxWidth: 900 }}
             centered
+            destroyOnHidden
             styles={{
                 body: { padding: token.paddingLG },
                 header: { borderBottom: `1px solid ${token.colorBorderSecondary}` },
@@ -954,20 +977,30 @@ const MachineTimelineModal: React.FC<MachineTimelineModalProps> = ({
                     <Divider style={{ margin: 0 }} />
 
                     {/* Statistics */}
-                    <div>
-                        <Text
-                            style={{
-                                display: 'block',
-                                fontSize: 15,
-                                fontWeight: 500,
-                                marginBottom: token.margin,
-                                color: token.colorText,
-                            }}
-                        >
-                            {t('machineManagement.timeline.statistics')}
-                        </Text>
-                        {renderStats()}
-                    </div>
+                    {canViewStatusLog && statusLogPeriod ? (
+                        <Tabs
+                            items={[
+                                {
+                                    key: 'overview',
+                                    label: t('productionOverview.statusLog.overviewTab'),
+                                    children: statistics,
+                                },
+                                {
+                                    key: 'statusLog',
+                                    label: t('productionOverview.statusLog.tab'),
+                                    destroyOnHidden: true,
+                                    children: (
+                                        <MachineStatusLogTab
+                                            machineId={machine.machineId}
+                                            period={statusLogPeriod}
+                                        />
+                                    ),
+                                },
+                            ]}
+                        />
+                    ) : (
+                        statistics
+                    )}
                 </Space>
             ) : (
                 <Empty description={t('machineManagement.timeline.noMachineData')} />

@@ -8,7 +8,7 @@ import SpaceNode from './SpaceNode';
 import MachineCardGrid from './MachineCardGrid';
 import { MachineTimelineModal } from '@/features/dashboard/machines';
 import { SpaceOverview } from '@/types/Space';
-import { MachineWithStatusLogsSummary } from '@/types/Machine';
+import { MachineStatusLogPeriod, MachineWithStatusLogsSummary } from '@/types/Machine';
 import { MachineOverview } from '@/types/Machine';
 import { collectAllMachines } from '@/utils/spaceStatsUtils';
 
@@ -34,6 +34,7 @@ interface SpaceOverviewGridProps {
         timePeriodValue?: string;
     };
     showShiftSplit?: boolean;
+    statusLogPeriod?: MachineStatusLogPeriod | null;
 }
 
 const SpaceOverviewGrid: React.FC<SpaceOverviewGridProps> = ({
@@ -42,6 +43,7 @@ const SpaceOverviewGrid: React.FC<SpaceOverviewGridProps> = ({
     onToggle,
     filterInfo,
     showShiftSplit = true,
+    statusLogPeriod,
 }) => {
     const { t } = useTranslation();
     const [selectedMachine, setSelectedMachine] = useState<MachineOverview | null>(null);
@@ -184,6 +186,7 @@ const SpaceOverviewGrid: React.FC<SpaceOverviewGridProps> = ({
                 onClose={handleModalClose}
                 machine={activeMachine}
                 filterInfo={filterInfo}
+                statusLogPeriod={statusLogPeriod}
             />
         </>
     );
