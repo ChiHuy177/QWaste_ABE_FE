@@ -15,12 +15,9 @@ jest.mock('@/services', () => ({
 
 jest.mock('@/components/shared/filters/TimeFilterPopover', () => ({}));
 
-const loadOee = async (
-    totalEfficiencyPercentage: number | null,
-    efficiencyDeltaPercentage: number | null
-) => {
+const loadOee = async (totalEfficiencyPercentage: number | null) => {
     mockGetOverviewKpis.mockResolvedValue({
-        efficiency: { totalEfficiencyPercentage, efficiencyDeltaPercentage },
+        efficiency: { totalEfficiencyPercentage },
     });
     const store = configureStore({ reducer: { productionOverview: reducer } });
     const dispatch = store.dispatch as unknown as AppDispatch;
@@ -31,20 +28,16 @@ const loadOee = async (
 };
 
 describe('ProductionOverviewStore - hiệu suất', () => {
-    it('giữ null khi BE không có hiệu suất và kỳ so sánh', async () => {
-        expect(await loadOee(null, null)).toMatchObject({
+    it('giữ null khi BE không có hiệu suất', async () => {
+        expect(await loadOee(null)).toMatchObject({
             current: null,
-            yesterdayDiff: null,
             noPlannedWorkingTime: true,
         });
     });
 
     it('giữ số 0 thật và làm tròn 1 chữ số', async () => {
-        expect(await loadOee(0, -2.26)).toMatchObject({
-            current: 0,
-            yesterdayDiff: -2.3,
-            noPlannedWorkingTime: false,
-        });
+        expect(await loadOee(0)).toMatchObject({ current: 0, noPlannedWorkingTime: false });
+        expect(await loadOee(88.26)).toMatchObject({ current: 88.3 });
     });
 });
 

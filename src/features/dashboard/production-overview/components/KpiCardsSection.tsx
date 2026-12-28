@@ -204,8 +204,6 @@ export const KpiCardsSection: React.FC<KpiCardsSectionProps> = React.memo(
                                 ? t('productionOverview.kpi.noPlannedWorkingTime')
                                 : undefined
                         }
-                        valueSuffix={t('productionOverview.kpi.vsYesterday')}
-                        delta={data.oee.yesterdayDiff}
                         target={data.oee.target}
                         statusLabel={data.oee.statusTag}
                         statusLevel={statusLevel}

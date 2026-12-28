@@ -9,7 +9,6 @@ export interface KpiSummaryData {
     oee: {
         current: number | null;
         target: number;
-        yesterdayDiff: number | null;
         statusTag: string;
         noPlannedWorkingTime?: boolean;
     };

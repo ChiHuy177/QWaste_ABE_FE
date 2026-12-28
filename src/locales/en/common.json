@@ -5227,7 +5227,6 @@
             "actualOperating": "ACTUAL OPERATING",
             "downtimeDuration": "DOWNTIME DURATION",
             "target": "Target",
-            "vsYesterday": "vs yesterday",
             "totalDowntime": "DOWNTIME DURATION",
             "runtimeDesc": "Cumulative machine runtime",
             "minutes": "mins",
